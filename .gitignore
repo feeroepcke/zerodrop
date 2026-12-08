@@ -34,3 +34,14 @@ build/
 Thumbs.db
 .idea/
 .vscode/
+
+# Python / Jupyter
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Gerados pelo job de dados
+*.db
+data-python/metricas_teste.json
