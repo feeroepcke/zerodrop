@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: zerodrop_db
+    environment:
+      POSTGRES_DB: ${DB_NAME:-zerodrop}
+      POSTGRES_USER: ${DB_USER:-zerodrop_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change_me_local}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - zerodrop_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-zerodrop_user} -d ${DB_NAME:-zerodrop}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  zerodrop_pgdata:
