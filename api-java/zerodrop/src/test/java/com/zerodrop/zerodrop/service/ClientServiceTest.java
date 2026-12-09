@@ -57,27 +57,6 @@ class ClientServiceTest {
     }
 
     @Test
-    void findByNameDeveRetornarClienteQuandoExistir() {
-        Client client = createClient("ZD-1042", "One year", "DSL", 0, 1);
-        when(clientRepository.findByName("Mariana Costa")).thenReturn(Optional.of(client));
-
-        ClientResponse response = clientService.findByName("Mariana Costa");
-
-        assertThat(response.customerId()).isEqualTo("ZD-1042");
-        assertThat(response.contract()).isEqualTo("One year");
-        assertThat(response.cancelou()).isTrue();
-    }
-
-    @Test
-    void findByNameDeveLancarNotFoundQuandoNaoExistir() {
-        when(clientRepository.findByName("Desconhecido")).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> clientService.findByName("Desconhecido"))
-                .isInstanceOf(NotFoundException.class)
-                .hasMessageContaining("Desconhecido");
-    }
-
-    @Test
     void findAllDeveRetornarListaDeClientesMapeados() {
         Client c1 = createClient("ZD-1042", "Month-to-month", "Fiber optic", 0, 0);
         Client c2 = createClient("ZD-1043", "Two year", "DSL", 1, 1);

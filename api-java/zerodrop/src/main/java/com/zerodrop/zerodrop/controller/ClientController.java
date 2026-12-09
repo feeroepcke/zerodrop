@@ -15,7 +15,6 @@ public class ClientController {
 
     private final ClientService clienteService;
 
-
     public ClientController(ClientService clienteService) {
         this.clienteService = clienteService;
     }
@@ -25,12 +24,7 @@ public class ClientController {
         return clienteService.findById(customerId);
     }
 
-    @GetMapping("/{customerName}")
-    public ClientResponse findByName(@PathVariable String customerName) {
-        return clienteService.findByName(customerName);
-    }
-
-    @GetMapping()
+    @GetMapping
     public List<ClientResponse> findAll() {
         return clienteService.findAll();
     }

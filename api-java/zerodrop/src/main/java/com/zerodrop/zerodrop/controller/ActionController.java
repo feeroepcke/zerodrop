@@ -2,6 +2,7 @@ package com.zerodrop.zerodrop.controller;
 
 import com.zerodrop.zerodrop.dto.request.CreateActionRequest;
 import com.zerodrop.zerodrop.dto.request.UpdateActionRequest;
+import com.zerodrop.zerodrop.dto.response.ActionEffectivenessResponse;
 import com.zerodrop.zerodrop.dto.response.ActionResponse;
 import com.zerodrop.zerodrop.service.ActionService;
 import jakarta.validation.Valid;
@@ -42,6 +43,11 @@ public class ActionController {
             @RequestParam(required = false) String resultado
     ) {
         return actionService.findAll(customerId, tipo, responsavel, resultado);
+    }
+
+    @GetMapping("/efetividade")
+    public ActionEffectivenessResponse getEfetividade() {
+        return actionService.getEfetividade();
     }
 
     @GetMapping("/{id}")
