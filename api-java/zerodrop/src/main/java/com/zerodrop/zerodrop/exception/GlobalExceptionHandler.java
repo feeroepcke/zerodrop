@@ -25,4 +25,10 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest()
                 .body(ApiError.of(400, "Requisição inválida", msg));
     }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ApiError> argumentoInvalido(IllegalArgumentException ex) {
+        return ResponseEntity.badRequest()
+                .body(ApiError.of(400, "Requisição inválida", ex.getMessage()));
+    }
 }

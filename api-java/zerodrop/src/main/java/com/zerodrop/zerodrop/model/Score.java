@@ -2,7 +2,10 @@ package com.zerodrop.zerodrop.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
 import java.math.BigDecimal;
@@ -14,6 +17,10 @@ public class Score {
     @Id
     @Column(name = "customer_id")
     private String customerId;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "customer_id", insertable = false, updatable = false)
+    private Client client;
 
     @Column(name = "score")
     private BigDecimal score;
