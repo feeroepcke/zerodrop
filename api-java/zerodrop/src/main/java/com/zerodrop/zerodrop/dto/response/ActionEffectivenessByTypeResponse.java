@@ -3,10 +3,10 @@ package com.zerodrop.zerodrop.dto.response;
 import java.math.BigDecimal;
 
 public record ActionEffectivenessByTypeResponse(
-        String tipo,
-        long totalAcoes,
-        long totalConcluidas,
-        long totalRetidos,
-        BigDecimal taxaSucesso,
-        BigDecimal taxaSucessoPercentual
+        String type,
+        long totalActions,
+        long totalConcluded,
+        long totalRetained,
+        BigDecimal successRate,
+        BigDecimal successRatePercent
 ) {}

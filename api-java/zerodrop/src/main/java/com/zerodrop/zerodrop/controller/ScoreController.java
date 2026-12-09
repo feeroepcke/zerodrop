@@ -2,7 +2,7 @@ package com.zerodrop.zerodrop.controller;
 
 import com.zerodrop.zerodrop.dto.response.ScoreQueueSummaryResponse;
 import com.zerodrop.zerodrop.dto.response.ScoreResponse;
-import com.zerodrop.zerodrop.dto.response.ScoreResumeResponse;
+import com.zerodrop.zerodrop.dto.response.ScoreSummaryResponse;
 import com.zerodrop.zerodrop.service.ScoreService;
 import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,39 +26,39 @@ public class ScoreController {
 
     @GetMapping
     public List<ScoreResponse> findAll(
-            @RequestParam(required = false) String fila,
-            @RequestParam(required = false) String acaoSugerida,
-            @RequestParam(required = false) String busca,
+            @RequestParam(required = false) String queue,
+            @RequestParam(required = false) String suggestedAction,
+            @RequestParam(required = false) String search,
             @RequestParam(required = false) BigDecimal scoreMin,
             @RequestParam(required = false) BigDecimal scoreMax
     ) {
-        return scoreService.findAll(fila, acaoSugerida, busca, scoreMin, scoreMax);
+        return scoreService.findAll(queue, suggestedAction, search, scoreMin, scoreMax);
     }
 
-    @GetMapping("/fila")
-    public Page<ScoreResumeResponse> findFila(
-            @RequestParam(required = false) String fila,
-            @RequestParam(required = false) String acaoSugerida,
-            @RequestParam(required = false) String busca,
+    @GetMapping("/queue")
+    public Page<ScoreSummaryResponse> findQueue(
+            @RequestParam(required = false) String queue,
+            @RequestParam(required = false) String suggestedAction,
+            @RequestParam(required = false) String search,
             @RequestParam(required = false) BigDecimal scoreMin,
             @RequestParam(required = false) BigDecimal scoreMax,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
-        return scoreService.findFila(fila, acaoSugerida, busca, scoreMin, scoreMax, page, size);
+        return scoreService.findQueue(queue, suggestedAction, search, scoreMin, scoreMax, page, size);
     }
 
-    @GetMapping("/resumo")
-    public ScoreQueueSummaryResponse getResumoFila() {
-        return scoreService.getResumoFila();
+    @GetMapping("/summary")
+    public ScoreQueueSummaryResponse getQueueSummary() {
+        return scoreService.getQueueSummary();
     }
 
-    @GetMapping("/foco/proximo")
+    @GetMapping("/focus/next")
     public ScoreResponse findNextInFocus(
-            @RequestParam(required = false) String fila,
-            @RequestParam(required = false) Integer aposPosicao
+            @RequestParam(required = false) String queue,
+            @RequestParam(required = false) Integer afterPosition
     ) {
-        return scoreService.findNextInFocus(fila, aposPosicao);
+        return scoreService.findNextInFocus(queue, afterPosition);
     }
 
     @GetMapping("/{customerId}")

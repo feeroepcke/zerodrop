@@ -25,15 +25,15 @@ public class ActionCatalogService {
     }
 
     public List<ActionCatalogResponse> findAll() {
-        return actionCatalogRepository.findAllByOrderByAcaoAsc()
+        return actionCatalogRepository.findAllByOrderByActionAsc()
                 .stream()
                 .map(actionCatalogMapper::toResponse)
                 .toList();
     }
 
-    public ActionCatalogResponse findByAcao(String acao) {
-        return actionCatalogRepository.findByAcaoIgnoreCase(acao)
+    public ActionCatalogResponse findByAction(String action) {
+        return actionCatalogRepository.findByActionIgnoreCase(action)
                 .map(actionCatalogMapper::toResponse)
-                .orElseThrow(() -> new NotFoundException("Ação no catálogo", acao));
+                .orElseThrow(() -> new NotFoundException("Catalog action", action));
     }
 }

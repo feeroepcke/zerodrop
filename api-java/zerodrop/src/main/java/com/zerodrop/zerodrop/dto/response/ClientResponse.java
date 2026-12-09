@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 public record ClientResponse(
         String customerId,
         String gender,
-        boolean idoso,
+        boolean seniorCitizen,
         String partner,
         String dependents,
         Integer tenure,
@@ -23,6 +23,6 @@ public record ClientResponse(
         String paymentMethod,
         BigDecimal monthlyCharges,
         BigDecimal totalCharges,
-        String conjunto,
-        boolean cancelou
+        String datasetSplit,
+        boolean churned
 ) {}

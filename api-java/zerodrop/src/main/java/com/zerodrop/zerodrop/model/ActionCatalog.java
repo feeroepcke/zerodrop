@@ -13,33 +13,33 @@ public class ActionCatalog {
 
     @Id
     @Column(name = "acao")
-    private String acao;
+    private String action;
 
     @Column(name = "custo_contato")
-    private BigDecimal custoContato;
+    private BigDecimal contactCost;
 
     @Column(name = "custo_oferta")
-    private BigDecimal custoOferta;
+    private BigDecimal offerCost;
 
     @Column(name = "taxa_salvamento")
-    private BigDecimal taxaSalvamento;
+    private BigDecimal saveRate;
 
     protected ActionCatalog() {
     }
 
-    public String getAcao() {
-        return acao;
+    public String getAction() {
+        return action;
     }
 
-    public BigDecimal getCustoContato() {
-        return custoContato;
+    public BigDecimal getContactCost() {
+        return contactCost;
     }
 
-    public BigDecimal getCustoOferta() {
-        return custoOferta;
+    public BigDecimal getOfferCost() {
+        return offerCost;
     }
 
-    public BigDecimal getTaxaSalvamento() {
-        return taxaSalvamento;
+    public BigDecimal getSaveRate() {
+        return saveRate;
     }
 }

@@ -56,10 +56,10 @@ class ActionServiceTest {
     }
 
     @Test
-    void createDeveValidarClienteECatalogoEGravarAcao() throws Exception {
+    void createShouldValidateClientAndCatalogAndSaveAction() throws Exception {
         ActionCatalog catalog = createCatalog("Ajuste de plano");
         when(clientRepository.existsById("ZD-1042")).thenReturn(true);
-        when(actionCatalogRepository.findByAcaoIgnoreCase("ajuste de plano")).thenReturn(Optional.of(catalog));
+        when(actionCatalogRepository.findByActionIgnoreCase("ajuste de plano")).thenReturn(Optional.of(catalog));
         when(actionRepository.save(any(Action.class))).thenAnswer(invocation -> {
             Action saved = invocation.getArgument(0);
             ReflectionTestUtils.setField(saved, "id", 10L);
@@ -71,8 +71,8 @@ class ActionServiceTest {
                 "ajuste de plano",
                 null,
                 "Ana Oliveira",
-                "Em andamento",
-                "Cliente pediu retorno amanhã"
+                "In progress",
+                "Customer asked for callback tomorrow"
         );
 
         ActionResponse response = actionService.create(request);
@@ -81,19 +81,19 @@ class ActionServiceTest {
         verify(actionRepository).save(captor.capture());
 
         assertThat(response.id()).isEqualTo(10L);
-        assertThat(response.tipo()).isEqualTo("Ajuste de plano");
-        assertThat(response.data()).isNotNull();
-        assertThat(response.responsavel()).isEqualTo("Ana Oliveira");
-        assertThat(response.resultado()).isEqualTo("Em andamento");
-        assertThat(captor.getValue().getTipo()).isEqualTo("Ajuste de plano");
+        assertThat(response.type()).isEqualTo("Ajuste de plano");
+        assertThat(response.date()).isNotNull();
+        assertThat(response.owner()).isEqualTo("Ana Oliveira");
+        assertThat(response.outcome()).isEqualTo("In progress");
+        assertThat(captor.getValue().getType()).isEqualTo("Ajuste de plano");
     }
 
     @Test
-    void createDeveLancarNotFoundSeClienteNaoExistir() {
-        when(clientRepository.existsById("INEXISTENTE")).thenReturn(false);
+    void createShouldThrowNotFoundWhenClientDoesNotExist() {
+        when(clientRepository.existsById("MISSING")).thenReturn(false);
 
         CreateActionRequest request = new CreateActionRequest(
-                "INEXISTENTE", "Ajuste de plano", null, "Ana", "Pendente", null
+                "MISSING", "Ajuste de plano", null, "Ana", "Pending", null
         );
 
         assertThatThrownBy(() -> actionService.create(request))
@@ -101,99 +101,98 @@ class ActionServiceTest {
     }
 
     @Test
-    void createDeveLancarIllegalArgumentSeTipoNaoEstiverNoCatalogo() {
+    void createShouldThrowIllegalArgumentWhenTypeIsNotInCatalog() {
         when(clientRepository.existsById("ZD-1042")).thenReturn(true);
-        when(actionCatalogRepository.findByAcaoIgnoreCase("Acao inventada")).thenReturn(Optional.empty());
+        when(actionCatalogRepository.findByActionIgnoreCase("Unknown action")).thenReturn(Optional.empty());
 
         CreateActionRequest request = new CreateActionRequest(
-                "ZD-1042", "Acao inventada", null, "Ana", "Pendente", null
+                "ZD-1042", "Unknown action", null, "Ana", "Pending", null
         );
 
         assertThatThrownBy(() -> actionService.create(request))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Tipo de ação inválido");
+                .hasMessageContaining("Invalid action type");
     }
 
     @Test
-    void updateDeveAtualizarResultadoEObservacao() {
+    void updateShouldModifyOutcomeAndNotes() {
         Action existing = new Action(
                 "ZD-1042",
                 "Ajuste de plano",
                 OffsetDateTime.now(),
                 "Ana Oliveira",
-                "Em andamento",
-                "Primeiro contato"
+                "In progress",
+                "First contact"
         );
         ReflectionTestUtils.setField(existing, "id", 1L);
 
         when(actionRepository.findById(1L)).thenReturn(Optional.of(existing));
         when(actionRepository.save(any(Action.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        ActionResponse updated = actionService.update(1L, new UpdateActionRequest("Retido", "Aceitou o novo plano"));
+        ActionResponse updated = actionService.update(1L, new UpdateActionRequest("Retained", "Accepted new plan"));
 
-        assertThat(updated.resultado()).isEqualTo("Retido");
-        assertThat(updated.observacao()).isEqualTo("Aceitou o novo plano");
+        assertThat(updated.outcome()).isEqualTo("Retained");
+        assertThat(updated.notes()).isEqualTo("Accepted new plan");
     }
 
     @Test
-    void getEfetividadeDeveCalcularTaxaRetencaoReceitaPreservadaETaxaPorTipo() throws Exception {
-        ActionCatalog ajuste = createCatalog("Ajuste de plano");
-        ActionCatalog suporte = createCatalog("Oferta de suporte técnico por 3 meses");
-        ActionCatalog mensagem = createCatalog("Mensagem automática");
+    void getEffectivenessShouldCalculateRetentionRatePreservedRevenueAndByType() throws Exception {
+        ActionCatalog planAdjustment = createCatalog("Ajuste de plano");
+        ActionCatalog techSupport = createCatalog("Oferta de suporte técnico por 3 meses");
+        ActionCatalog autoMessage = createCatalog("Mensagem automática");
 
-        OffsetDateTime agora = OffsetDateTime.now();
-        List<Action> acoes = List.of(
-                new Action("C-1", "Oferta de suporte técnico por 3 meses", agora, "Ana", "Retido", null),
-                new Action("C-2", "Ajuste de plano", agora, "Ana", "Retido", null),
-                new Action("C-2", "Ajuste de plano", agora.minusDays(1), "Ana", "Retido", null),
-                new Action("C-3", "Ajuste de plano", agora, "Ana", "Cancelou", null),
-                new Action("C-4", "Ajuste de plano", agora, "Ana", "Em andamento", null),
-                new Action("C-5", "Mensagem automática", agora, "Ana", "Pendente", null)
+        OffsetDateTime now = OffsetDateTime.now();
+        List<Action> actions = List.of(
+                new Action("C-1", "Oferta de suporte técnico por 3 meses", now, "Ana", "Retido", null),
+                new Action("C-2", "Ajuste de plano", now, "Ana", "Retained", null),
+                new Action("C-2", "Ajuste de plano", now.minusDays(1), "Ana", "Retido", null),
+                new Action("C-3", "Ajuste de plano", now, "Ana", "Cancelou", null),
+                new Action("C-4", "Ajuste de plano", now, "Ana", "Em andamento", null),
+                new Action("C-5", "Mensagem automática", now, "Ana", "Pendente", null)
         );
 
         Client c1 = createClient("C-1", "150.00");
         Client c2 = createClient("C-2", "200.50");
 
-        when(actionRepository.findAll()).thenReturn(acoes);
-        when(actionCatalogRepository.findAllByOrderByAcaoAsc()).thenReturn(List.of(ajuste, mensagem, suporte));
+        when(actionRepository.findAll()).thenReturn(actions);
+        when(actionCatalogRepository.findAllByOrderByActionAsc()).thenReturn(List.of(planAdjustment, autoMessage, techSupport));
         when(clientRepository.findAllById(Set.of("C-1", "C-2"))).thenReturn(List.of(c1, c2));
 
-        ActionEffectivenessResponse resp = actionService.getEfetividade();
+        ActionEffectivenessResponse resp = actionService.getEffectiveness();
 
-        assertThat(resp.totalAcoes()).isEqualTo(6);
-        assertThat(resp.totalConcluidas()).isEqualTo(4);
-        assertThat(resp.totalRetidos()).isEqualTo(3);
-        assertThat(resp.taxaRetencao()).isEqualByComparingTo("0.7500");
-        assertThat(resp.taxaRetencaoPercentual()).isEqualByComparingTo("75.00");
-        // C-2 aparece em duas acoes retidas, mas a mensalidade nao deve ser duplicada
-        assertThat(resp.receitaPreservada()).isEqualByComparingTo("350.50");
+        assertThat(resp.totalActions()).isEqualTo(6);
+        assertThat(resp.totalConcluded()).isEqualTo(4);
+        assertThat(resp.totalRetained()).isEqualTo(3);
+        assertThat(resp.retentionRate()).isEqualByComparingTo("0.7500");
+        assertThat(resp.retentionRatePercent()).isEqualByComparingTo("75.00");
+        assertThat(resp.preservedRevenue()).isEqualByComparingTo("350.50");
 
-        assertThat(resp.porTipoAcao()).hasSize(3);
-        assertThat(resp.porTipoAcao().get(0).tipo()).isEqualTo("Oferta de suporte técnico por 3 meses");
-        assertThat(resp.porTipoAcao().get(0).taxaSucessoPercentual()).isEqualByComparingTo("100.00");
-        assertThat(resp.porTipoAcao().get(1).tipo()).isEqualTo("Ajuste de plano");
-        assertThat(resp.porTipoAcao().get(1).taxaSucessoPercentual()).isEqualByComparingTo("66.67");
-        assertThat(resp.porTipoAcao().get(2).tipo()).isEqualTo("Mensagem automática");
-        assertThat(resp.porTipoAcao().get(2).taxaSucesso()).isNull();
-        assertThat(resp.porTipoAcao().get(2).taxaSucessoPercentual()).isNull();
+        assertThat(resp.byActionType()).hasSize(3);
+        assertThat(resp.byActionType().get(0).type()).isEqualTo("Oferta de suporte técnico por 3 meses");
+        assertThat(resp.byActionType().get(0).successRatePercent()).isEqualByComparingTo("100.00");
+        assertThat(resp.byActionType().get(1).type()).isEqualTo("Ajuste de plano");
+        assertThat(resp.byActionType().get(1).successRatePercent()).isEqualByComparingTo("66.67");
+        assertThat(resp.byActionType().get(2).type()).isEqualTo("Mensagem automática");
+        assertThat(resp.byActionType().get(2).successRate()).isNull();
+        assertThat(resp.byActionType().get(2).successRatePercent()).isNull();
     }
 
     @Test
-    void getEfetividadeSemAcoesDeveRetornarZerosECatalogoSemResultados() throws Exception {
-        ActionCatalog ajuste = createCatalog("Ajuste de plano");
+    void getEffectivenessWithNoActionsShouldReturnZerosAndCatalogWithoutResults() throws Exception {
+        ActionCatalog planAdjustment = createCatalog("Ajuste de plano");
         when(actionRepository.findAll()).thenReturn(List.of());
-        when(actionCatalogRepository.findAllByOrderByAcaoAsc()).thenReturn(List.of(ajuste));
+        when(actionCatalogRepository.findAllByOrderByActionAsc()).thenReturn(List.of(planAdjustment));
 
-        ActionEffectivenessResponse resp = actionService.getEfetividade();
+        ActionEffectivenessResponse resp = actionService.getEffectiveness();
 
-        assertThat(resp.totalAcoes()).isZero();
-        assertThat(resp.totalConcluidas()).isZero();
-        assertThat(resp.totalRetidos()).isZero();
-        assertThat(resp.taxaRetencao()).isNull();
-        assertThat(resp.taxaRetencaoPercentual()).isNull();
-        assertThat(resp.receitaPreservada()).isEqualByComparingTo("0.00");
-        assertThat(resp.porTipoAcao()).hasSize(1);
-        assertThat(resp.porTipoAcao().get(0).taxaSucesso()).isNull();
+        assertThat(resp.totalActions()).isZero();
+        assertThat(resp.totalConcluded()).isZero();
+        assertThat(resp.totalRetained()).isZero();
+        assertThat(resp.retentionRate()).isNull();
+        assertThat(resp.retentionRatePercent()).isNull();
+        assertThat(resp.preservedRevenue()).isEqualByComparingTo("0.00");
+        assertThat(resp.byActionType()).hasSize(1);
+        assertThat(resp.byActionType().get(0).successRate()).isNull();
     }
 
     private Client createClient(String customerId, String monthlyCharges) {
@@ -203,11 +202,11 @@ class ActionServiceTest {
         return c;
     }
 
-    private ActionCatalog createCatalog(String acao) throws Exception {
+    private ActionCatalog createCatalog(String action) throws Exception {
         Constructor<ActionCatalog> ctor = ActionCatalog.class.getDeclaredConstructor();
         ctor.setAccessible(true);
         ActionCatalog c = ctor.newInstance();
-        ReflectionTestUtils.setField(c, "acao", acao);
+        ReflectionTestUtils.setField(c, "action", action);
         return c;
     }
 }

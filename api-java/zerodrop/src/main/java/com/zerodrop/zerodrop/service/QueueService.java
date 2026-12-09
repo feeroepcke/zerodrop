@@ -4,7 +4,9 @@ import com.zerodrop.zerodrop.dto.response.ActionCatalogResponse;
 import com.zerodrop.zerodrop.dto.response.ActionResponse;
 import com.zerodrop.zerodrop.dto.response.ClientResponse;
 import com.zerodrop.zerodrop.dto.response.ClientSheetResponse;
+import com.zerodrop.zerodrop.dto.response.FocusNextClientResponse;
 import com.zerodrop.zerodrop.dto.response.QueueItemResponse;
+import com.zerodrop.zerodrop.dto.response.QueueSummaryResponse;
 import com.zerodrop.zerodrop.dto.response.ScoreResponse;
 import com.zerodrop.zerodrop.exception.NotFoundException;
 import com.zerodrop.zerodrop.mapper.ActionCatalogMapper;
@@ -26,6 +28,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,7 +39,7 @@ import java.util.Map;
 @Transactional(readOnly = true)
 public class QueueService {
 
-    private static final Sort ORDEM_FILA = Sort.by(Sort.Direction.ASC, "posicao");
+    private static final Sort QUEUE_ORDER = Sort.by(Sort.Direction.ASC, "position");
     private static final int MAX_PAGE_SIZE = 200;
 
     private final QueueRepository queueRepository;
@@ -69,12 +74,13 @@ public class QueueService {
         this.actionCatalogMapper = actionCatalogMapper;
     }
 
-    public Page<QueueItemResponse> findFila(
-            String fila,
-            String acaoSugerida,
+    public Page<QueueItemResponse> findQueue(
+            String queue,
+            String suggestedAction,
             String contract,
             String internetService,
-            String busca,
+            String approachStatus,
+            String search,
             BigDecimal scoreMin,
             BigDecimal scoreMax,
             int page,
@@ -82,13 +88,13 @@ public class QueueService {
     ) {
         int safePage = Math.max(page, 0);
         int safeSize = Math.clamp(size, 1, MAX_PAGE_SIZE);
-        PageRequest pageable = PageRequest.of(safePage, safeSize, ORDEM_FILA);
+        PageRequest pageable = PageRequest.of(safePage, safeSize, QUEUE_ORDER);
 
         Page<QueueRepository.QueueRow> rows = queueRepository.findQueue(
-                fila, acaoSugerida, contract, internetService, busca, scoreMin, scoreMax, pageable
+                queue, suggestedAction, contract, internetService, approachStatus, search, scoreMin, scoreMax, pageable
         );
 
-        Map<String, String> ultimoResultadoPorCliente = carregarUltimoResultado(rows.getContent());
+        Map<String, String> latestOutcomeByCustomer = loadLatestOutcome(rows.getContent());
 
         return rows.map(row -> {
             Score s = row.score();
@@ -96,22 +102,105 @@ public class QueueService {
             return new QueueItemResponse(
                     s.getCustomerId(),
                     s.getScore(),
-                    s.getPosicao(),
-                    s.getFatorDominante(),
-                    s.getAcaoSugerida(),
-                    s.getFila(),
+                    s.getPosition(),
+                    s.getDominantFactor(),
+                    s.getSuggestedAction(),
+                    s.getQueue(),
                     c.getContract(),
                     c.getInternetService(),
                     c.getTenure(),
                     c.getMonthlyCharges(),
-                    ultimoResultadoPorCliente.get(s.getCustomerId())
+                    latestOutcomeByCustomer.get(s.getCustomerId())
             );
         });
     }
 
-    public ClientSheetResponse findFicha(String customerId) {
+    public QueueSummaryResponse getSummary() {
+        long totalClients = scoreRepository.count();
+        long actNow = scoreRepository.countByQueueIgnoreCase(ScoreService.QUEUE_ACT_NOW);
+        long lowCostAction = scoreRepository.countByQueueIgnoreCase(ScoreService.QUEUE_LOW_COST);
+        long leaveAlone = scoreRepository.countByQueueIgnoreCase(ScoreService.QUEUE_LEAVE_ALONE);
+        long highRiskNotApproached = scoreRepository.countByQueueWithoutActions(ScoreService.QUEUE_ACT_NOW);
+        long clientsWithoutApproach = scoreRepository.countWithoutActions();
+
+        long concludedApproaches = 0;
+        long pendingApproaches = 0;
+        for (Object[] row : actionRepository.countGroupByOutcome()) {
+            String outcome = (String) row[0];
+            long count = ((Number) row[1]).longValue();
+            if (ActionOutcomeClassifier.isConcluded(outcome)) {
+                concludedApproaches += count;
+            } else {
+                pendingApproaches += count;
+            }
+        }
+
+        long actionsLoggedToday = actionRepository.countByDateGreaterThanEqual(startOfDay());
+
+        return new QueueSummaryResponse(
+                totalClients,
+                actNow,
+                lowCostAction,
+                leaveAlone,
+                highRiskNotApproached,
+                clientsWithoutApproach,
+                pendingApproaches,
+                concludedApproaches,
+                actionsLoggedToday
+        );
+    }
+
+    public FocusNextClientResponse findNextInFocus(
+            String queue,
+            Integer afterPosition,
+            boolean onlyUnapproached,
+            int dailyGoal
+    ) {
+        int safeGoal = Math.max(dailyGoal, 1);
+
+        QueueRepository.QueueRow row = queueRepository.findNextInFocus(queue, afterPosition, onlyUnapproached)
+                .orElseThrow(() -> new NotFoundException(
+                        "Next client in focus mode",
+                        afterPosition != null ? "position > " + afterPosition : "empty queue"
+                ));
+
+        Score score = row.score();
+        Client client = row.client();
+        ScoreResponse scoreResponse = scoreMapper.toResponse(score);
+        ActionCatalogResponse actionDetails = findCatalogEntry(scoreResponse.suggestedAction());
+
+        String latestOutcome = actionRepository.findByCustomerIdOrderByDateDescIdDesc(score.getCustomerId())
+                .stream()
+                .findFirst()
+                .map(Action::getOutcome)
+                .orElse(null);
+
+        long actionsToday = actionRepository.countByDateGreaterThanEqual(startOfDay());
+        long remaining = queueRepository.countRemainingInFocus(queue, onlyUnapproached);
+
+        return new FocusNextClientResponse(
+                score.getCustomerId(),
+                score.getScore(),
+                score.getPosition(),
+                score.getQueue(),
+                score.getDominantFactor(),
+                scoreResponse.factors(),
+                score.getSuggestedAction(),
+                actionDetails,
+                client.getContract(),
+                client.getInternetService(),
+                client.getTenure(),
+                client.getMonthlyCharges(),
+                latestOutcome,
+                actionsToday,
+                safeGoal,
+                remaining
+        );
+    }
+
+    public ClientSheetResponse findClientSheet(String customerId) {
         Client client = clientRepository.findById(customerId)
-                .orElseThrow(() -> new NotFoundException("Cliente", customerId));
+                .orElseThrow(() -> new NotFoundException("Client", customerId));
 
         ClientResponse clientResponse = clientMapper.toResponse(client);
 
@@ -119,22 +208,32 @@ public class QueueService {
                 .map(scoreMapper::toResponse)
                 .orElse(null);
 
-        ActionCatalogResponse acaoDetalhes = null;
-        if (scoreResponse != null && scoreResponse.acaoSugerida() != null && !scoreResponse.acaoSugerida().isBlank()) {
-            acaoDetalhes = actionCatalogRepository.findByAcaoIgnoreCase(scoreResponse.acaoSugerida())
-                    .map(actionCatalogMapper::toResponse)
-                    .orElse(null);
-        }
+        ActionCatalogResponse actionDetails = scoreResponse != null
+                ? findCatalogEntry(scoreResponse.suggestedAction())
+                : null;
 
-        List<ActionResponse> historico = actionRepository.findByCustomerIdOrderByDataDescIdDesc(customerId)
+        List<ActionResponse> history = actionRepository.findByCustomerIdOrderByDateDescIdDesc(customerId)
                 .stream()
                 .map(actionMapper::toResponse)
                 .toList();
 
-        return new ClientSheetResponse(clientResponse, scoreResponse, acaoDetalhes, historico);
+        return new ClientSheetResponse(clientResponse, scoreResponse, actionDetails, history);
     }
 
-    private Map<String, String> carregarUltimoResultado(List<QueueRepository.QueueRow> rows) {
+    private ActionCatalogResponse findCatalogEntry(String suggestedAction) {
+        if (suggestedAction == null || suggestedAction.isBlank()) {
+            return null;
+        }
+        return actionCatalogRepository.findByActionIgnoreCase(suggestedAction)
+                .map(actionCatalogMapper::toResponse)
+                .orElse(null);
+    }
+
+    private OffsetDateTime startOfDay() {
+        return LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toOffsetDateTime();
+    }
+
+    private Map<String, String> loadLatestOutcome(List<QueueRepository.QueueRow> rows) {
         if (rows.isEmpty()) {
             return Map.of();
         }
@@ -142,10 +241,10 @@ public class QueueService {
                 .map(r -> r.score().getCustomerId())
                 .toList();
 
-        Map<String, String> resultados = new HashMap<>();
-        for (Action action : actionRepository.findByCustomerIdInOrderByDataDescIdDesc(customerIds)) {
-            resultados.putIfAbsent(action.getCustomerId(), action.getResultado());
+        Map<String, String> outcomes = new HashMap<>();
+        for (Action action : actionRepository.findByCustomerIdInOrderByDateDescIdDesc(customerIds)) {
+            outcomes.putIfAbsent(action.getCustomerId(), action.getOutcome());
         }
-        return resultados;
+        return outcomes;
     }
 }

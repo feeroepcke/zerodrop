@@ -11,11 +11,11 @@ public class ActionMapper {
         return new ActionResponse(
                 a.getId(),
                 a.getCustomerId(),
-                a.getTipo(),
-                a.getData(),
-                a.getResponsavel(),
-                a.getResultado(),
-                a.getObservacao()
+                a.getType(),
+                a.getDate(),
+                a.getOwner(),
+                a.getOutcome(),
+                a.getNotes()
         );
     }
 }

@@ -21,37 +21,37 @@ public class Action {
     private String customerId;
 
     @Column(name = "tipo", nullable = false)
-    private String tipo;
+    private String type;
 
     @Column(name = "data", nullable = false)
-    private OffsetDateTime data;
+    private OffsetDateTime date;
 
     @Column(name = "responsavel", nullable = false)
-    private String responsavel;
+    private String owner;
 
     @Column(name = "resultado", nullable = false)
-    private String resultado;
+    private String outcome;
 
     @Column(name = "observacao", columnDefinition = "text")
-    private String observacao;
+    private String notes;
 
     protected Action() {
     }
 
     public Action(
             String customerId,
-            String tipo,
-            OffsetDateTime data,
-            String responsavel,
-            String resultado,
-            String observacao
+            String type,
+            OffsetDateTime date,
+            String owner,
+            String outcome,
+            String notes
     ) {
         this.customerId = customerId;
-        this.tipo = tipo;
-        this.data = data;
-        this.responsavel = responsavel;
-        this.resultado = resultado;
-        this.observacao = observacao;
+        this.type = type;
+        this.date = date;
+        this.owner = owner;
+        this.outcome = outcome;
+        this.notes = notes;
     }
 
     public Long getId() {
@@ -62,32 +62,32 @@ public class Action {
         return customerId;
     }
 
-    public String getTipo() {
-        return tipo;
+    public String getType() {
+        return type;
     }
 
-    public OffsetDateTime getData() {
-        return data;
+    public OffsetDateTime getDate() {
+        return date;
     }
 
-    public String getResponsavel() {
-        return responsavel;
+    public String getOwner() {
+        return owner;
     }
 
-    public String getResultado() {
-        return resultado;
+    public String getOutcome() {
+        return outcome;
     }
 
-    public String getObservacao() {
-        return observacao;
+    public String getNotes() {
+        return notes;
     }
 
-    public void atualizar(String resultado, String observacao) {
-        if (resultado != null && !resultado.isBlank()) {
-            this.resultado = resultado.trim();
+    public void update(String outcome, String notes) {
+        if (outcome != null && !outcome.isBlank()) {
+            this.outcome = outcome.trim();
         }
-        if (observacao != null) {
-            this.observacao = observacao.isBlank() ? null : observacao.trim();
+        if (notes != null) {
+            this.notes = notes.isBlank() ? null : notes.trim();
         }
     }
 }

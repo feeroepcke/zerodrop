@@ -26,31 +26,31 @@ public class Score {
     private BigDecimal score;
 
     @Column(name = "posicao")
-    private Integer posicao;
+    private Integer position;
 
     @Column(name = "fator_dominante")
-    private String fatorDominante;
+    private String dominantFactor;
 
     @Column(name = "fatores", columnDefinition = "text")
-    private String fatores;
+    private String factors;
 
     @Column(name = "acao_sugerida")
-    private String acaoSugerida;
+    private String suggestedAction;
 
     @Column(name = "fila")
-    private String fila;
+    private String queue;
 
     @Column(name = "margem_anual")
-    private BigDecimal margemAnual;
+    private BigDecimal annualMargin;
 
     @Column(name = "receita_risco")
-    private BigDecimal receitaRisco;
+    private BigDecimal revenueAtRisk;
 
     @Column(name = "lucro_esperado")
-    private BigDecimal lucroEsperado;
+    private BigDecimal expectedProfit;
 
     @Column(name = "posicao_receita")
-    private Integer posicaoReceita;
+    private Integer revenuePosition;
 
     protected Score() {
     }
@@ -63,39 +63,39 @@ public class Score {
         return score;
     }
 
-    public Integer getPosicao() {
-        return posicao;
+    public Integer getPosition() {
+        return position;
     }
 
-    public String getFatorDominante() {
-        return fatorDominante;
+    public String getDominantFactor() {
+        return dominantFactor;
     }
 
-    public String getFatores() {
-        return fatores;
+    public String getFactors() {
+        return factors;
     }
 
-    public String getAcaoSugerida() {
-        return acaoSugerida;
+    public String getSuggestedAction() {
+        return suggestedAction;
     }
 
-    public String getFila() {
-        return fila;
+    public String getQueue() {
+        return queue;
     }
 
-    public BigDecimal getMargemAnual() {
-        return margemAnual;
+    public BigDecimal getAnnualMargin() {
+        return annualMargin;
     }
 
-    public BigDecimal getReceitaRisco() {
-        return receitaRisco;
+    public BigDecimal getRevenueAtRisk() {
+        return revenueAtRisk;
     }
 
-    public BigDecimal getLucroEsperado() {
-        return lucroEsperado;
+    public BigDecimal getExpectedProfit() {
+        return expectedProfit;
     }
 
-    public Integer getPosicaoReceita() {
-        return posicaoReceita;
+    public Integer getRevenuePosition() {
+        return revenuePosition;
     }
 }

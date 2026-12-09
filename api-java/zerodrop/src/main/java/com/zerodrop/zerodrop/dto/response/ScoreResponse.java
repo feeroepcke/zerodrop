@@ -6,13 +6,13 @@ import java.util.List;
 public record ScoreResponse(
         String customerId,
         BigDecimal score,
-        Integer posicao,
-        String fatorDominante,
-        List<ScoreFactorResponse> fatores,
-        String acaoSugerida,
-        String fila,
-        BigDecimal margemAnual,
-        BigDecimal receitaRisco,
-        BigDecimal lucroEsperado,
-        Integer posicaoReceita
+        Integer position,
+        String dominantFactor,
+        List<ScoreFactorResponse> factors,
+        String suggestedAction,
+        String queue,
+        BigDecimal annualMargin,
+        BigDecimal revenueAtRisk,
+        BigDecimal expectedProfit,
+        Integer revenuePosition
 ) {}

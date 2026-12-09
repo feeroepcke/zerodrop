@@ -6,22 +6,22 @@ import jakarta.validation.constraints.Size;
 import java.time.OffsetDateTime;
 
 public record CreateActionRequest(
-        @NotBlank(message = "customerId é obrigatório")
+        @NotBlank(message = "customerId is required")
         String customerId,
 
-        @NotBlank(message = "tipo é obrigatório")
-        @Size(max = 150, message = "tipo deve ter no máximo 150 caracteres")
-        String tipo,
+        @NotBlank(message = "type is required")
+        @Size(max = 150, message = "type must be at most 150 characters")
+        String type,
 
-        OffsetDateTime data,
+        OffsetDateTime date,
 
-        @NotBlank(message = "responsavel é obrigatório")
-        @Size(max = 150, message = "responsavel deve ter no máximo 150 caracteres")
-        String responsavel,
+        @NotBlank(message = "owner is required")
+        @Size(max = 150, message = "owner must be at most 150 characters")
+        String owner,
 
-        @NotBlank(message = "resultado é obrigatório")
-        @Size(max = 60, message = "resultado deve ter no máximo 60 caracteres")
-        String resultado,
+        @NotBlank(message = "outcome is required")
+        @Size(max = 60, message = "outcome must be at most 60 characters")
+        String outcome,
 
-        String observacao
+        String notes
 ) {}

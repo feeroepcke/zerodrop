@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/catalogo")
+@RequestMapping("/api/catalog")
 public class ActionCatalogController {
 
     private final ActionCatalogService actionCatalogService;
@@ -24,8 +24,8 @@ public class ActionCatalogController {
         return actionCatalogService.findAll();
     }
 
-    @GetMapping("/{acao}")
-    public ActionCatalogResponse findByAcao(@PathVariable String acao) {
-        return actionCatalogService.findByAcao(acao);
+    @GetMapping("/{action}")
+    public ActionCatalogResponse findByAction(@PathVariable String action) {
+        return actionCatalogService.findByAction(action);
     }
 }

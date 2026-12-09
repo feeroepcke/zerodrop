@@ -1,7 +1,7 @@
 package com.zerodrop.zerodrop.mapper;
 
 import com.zerodrop.zerodrop.dto.response.ClientResponse;
-import com.zerodrop.zerodrop.dto.response.ClientResumeResponse;
+import com.zerodrop.zerodrop.dto.response.ClientSummaryResponse;
 import com.zerodrop.zerodrop.model.Client;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,14 +21,14 @@ class ClientMapperTest {
     }
 
     @Test
-    void toResponseDeveMapearTodosOsCamposEConverterFlagsBooleanas() {
+    void toResponseShouldMapAllFieldsAndConvertBooleanFlags() {
         Client client = createClient("7590-VHVEG", 1, 1);
 
         ClientResponse response = clientMapper.toResponse(client);
 
         assertThat(response.customerId()).isEqualTo("7590-VHVEG");
         assertThat(response.gender()).isEqualTo("Female");
-        assertThat(response.idoso()).isTrue();
+        assertThat(response.seniorCitizen()).isTrue();
         assertThat(response.partner()).isEqualTo("Yes");
         assertThat(response.dependents()).isEqualTo("No");
         assertThat(response.tenure()).isEqualTo(12);
@@ -46,38 +46,38 @@ class ClientMapperTest {
         assertThat(response.paymentMethod()).isEqualTo("Electronic check");
         assertThat(response.monthlyCharges()).isEqualByComparingTo("89.90");
         assertThat(response.totalCharges()).isEqualByComparingTo("1078.80");
-        assertThat(response.conjunto()).isEqualTo("teste");
-        assertThat(response.cancelou()).isTrue();
+        assertThat(response.datasetSplit()).isEqualTo("teste");
+        assertThat(response.churned()).isTrue();
     }
 
     @Test
-    void toResponseDeveTratarFlagsZeroENulasComoFalse() {
-        Client comZero = createClient("ZD-1001", 0, 0);
-        Client comNulo = createClient("ZD-1002", null, null);
+    void toResponseShouldTreatZeroAndNullFlagsAsFalse() {
+        Client withZero = createClient("ZD-1001", 0, 0);
+        Client withNull = createClient("ZD-1002", null, null);
 
-        ClientResponse respZero = clientMapper.toResponse(comZero);
-        ClientResponse respNulo = clientMapper.toResponse(comNulo);
+        ClientResponse respZero = clientMapper.toResponse(withZero);
+        ClientResponse respNull = clientMapper.toResponse(withNull);
 
-        assertThat(respZero.idoso()).isFalse();
-        assertThat(respZero.cancelou()).isFalse();
-        assertThat(respNulo.idoso()).isFalse();
-        assertThat(respNulo.cancelou()).isFalse();
+        assertThat(respZero.seniorCitizen()).isFalse();
+        assertThat(respZero.churned()).isFalse();
+        assertThat(respNull.seniorCitizen()).isFalse();
+        assertThat(respNull.churned()).isFalse();
     }
 
     @Test
-    void toResumoDeveMapearCamposPrincipais() {
+    void toSummaryShouldMapMainFields() {
         Client client = createClient("7590-VHVEG", 0, 0);
 
-        ClientResumeResponse resumo = clientMapper.toResumo(client);
+        ClientSummaryResponse summary = clientMapper.toSummary(client);
 
-        assertThat(resumo.customerId()).isEqualTo("7590-VHVEG");
-        assertThat(resumo.contract()).isEqualTo("Month-to-month");
-        assertThat(resumo.internetService()).isEqualTo("Fiber optic");
-        assertThat(resumo.tenure()).isEqualTo(12);
-        assertThat(resumo.monthlyCharges()).isEqualByComparingTo("89.90");
+        assertThat(summary.customerId()).isEqualTo("7590-VHVEG");
+        assertThat(summary.contract()).isEqualTo("Month-to-month");
+        assertThat(summary.internetService()).isEqualTo("Fiber optic");
+        assertThat(summary.tenure()).isEqualTo(12);
+        assertThat(summary.monthlyCharges()).isEqualByComparingTo("89.90");
     }
 
-    private Client createClient(String customerId, Integer seniorCitizen, Integer cancelou) {
+    private Client createClient(String customerId, Integer seniorCitizen, Integer churned) {
         Client c = new Client();
         ReflectionTestUtils.setField(c, "customerId", customerId);
         ReflectionTestUtils.setField(c, "gender", "Female");
@@ -99,8 +99,8 @@ class ClientMapperTest {
         ReflectionTestUtils.setField(c, "paymentMethod", "Electronic check");
         ReflectionTestUtils.setField(c, "monthlyCharges", new BigDecimal("89.90"));
         ReflectionTestUtils.setField(c, "totalCharges", new BigDecimal("1078.80"));
-        ReflectionTestUtils.setField(c, "conjunto", "teste");
-        ReflectionTestUtils.setField(c, "cancelou", cancelou);
+        ReflectionTestUtils.setField(c, "datasetSplit", "teste");
+        ReflectionTestUtils.setField(c, "churned", churned);
         return c;
     }
 }

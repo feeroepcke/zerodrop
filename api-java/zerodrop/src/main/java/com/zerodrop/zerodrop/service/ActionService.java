@@ -21,7 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.text.Normalizer;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -36,18 +35,12 @@ import java.util.Set;
 @Transactional(readOnly = true)
 public class ActionService {
 
-    private static final Sort ORDEM_RECENTE = Sort.by(
-            Sort.Order.desc("data"),
+    private static final Sort MOST_RECENT_ORDER = Sort.by(
+            Sort.Order.desc("date"),
             Sort.Order.desc("id")
     );
 
-    private static final BigDecimal CEM = new BigDecimal("100");
-    private static final Set<String> RESULTADOS_RETIDOS = Set.of(
-            "retido", "retida", "salvo", "sucesso", "aceitou"
-    );
-    private static final Set<String> RESULTADOS_NAO_RETIDOS = Set.of(
-            "cancelou", "cancelado", "cancelada", "perdido", "perdida", "recusou", "nao retido", "nao retida"
-    );
+    private static final BigDecimal HUNDRED = new BigDecimal("100");
 
     private final ActionRepository actionRepository;
     private final ActionCatalogRepository actionCatalogRepository;
@@ -70,26 +63,26 @@ public class ActionService {
     public ActionResponse create(CreateActionRequest request) {
         String customerId = request.customerId().trim();
         if (!clientRepository.existsById(customerId)) {
-            throw new NotFoundException("Cliente", customerId);
+            throw new NotFoundException("Client", customerId);
         }
 
-        ActionCatalog catalog = actionCatalogRepository.findByAcaoIgnoreCase(request.tipo().trim())
+        ActionCatalog catalog = actionCatalogRepository.findByActionIgnoreCase(request.type().trim())
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Tipo de ação inválido: '" + request.tipo() + "'. Utilize uma das ações cadastradas em /api/catalogo."
+                        "Invalid action type: '" + request.type() + "'. Use one of the actions registered in /api/catalog."
                 ));
 
-        OffsetDateTime data = request.data() != null ? request.data() : OffsetDateTime.now();
-        String observacao = request.observacao() != null && !request.observacao().isBlank()
-                ? request.observacao().trim()
+        OffsetDateTime date = request.date() != null ? request.date() : OffsetDateTime.now();
+        String notes = request.notes() != null && !request.notes().isBlank()
+                ? request.notes().trim()
                 : null;
 
         Action action = new Action(
                 customerId,
-                catalog.getAcao(),
-                data,
-                request.responsavel().trim(),
-                request.resultado().trim(),
-                observacao
+                catalog.getAction(),
+                date,
+                request.owner().trim(),
+                request.outcome().trim(),
+                notes
         );
 
         return actionMapper.toResponse(actionRepository.save(action));
@@ -98,20 +91,20 @@ public class ActionService {
     @Transactional
     public ActionResponse update(Long id, UpdateActionRequest request) {
         Action action = actionRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Ação", id));
+                .orElseThrow(() -> new NotFoundException("Action", id));
 
-        action.atualizar(request.resultado(), request.observacao());
+        action.update(request.outcome(), request.notes());
         return actionMapper.toResponse(actionRepository.save(action));
     }
 
     public ActionResponse findById(Long id) {
         return actionRepository.findById(id)
                 .map(actionMapper::toResponse)
-                .orElseThrow(() -> new NotFoundException("Ação", id));
+                .orElseThrow(() -> new NotFoundException("Action", id));
     }
 
     public List<ActionResponse> findByCustomerId(String customerId) {
-        return actionRepository.findByCustomerIdOrderByDataDescIdDesc(customerId)
+        return actionRepository.findByCustomerIdOrderByDateDescIdDesc(customerId)
                 .stream()
                 .map(actionMapper::toResponse)
                 .toList();
@@ -119,84 +112,83 @@ public class ActionService {
 
     public List<ActionResponse> findAll(
             String customerId,
-            String tipo,
-            String responsavel,
-            String resultado
+            String type,
+            String owner,
+            String outcome
     ) {
-        Specification<Action> spec = buildFilterSpec(customerId, tipo, responsavel, resultado);
-        return actionRepository.findAll(spec, ORDEM_RECENTE)
+        Specification<Action> spec = buildFilterSpec(customerId, type, owner, outcome);
+        return actionRepository.findAll(spec, MOST_RECENT_ORDER)
                 .stream()
                 .map(actionMapper::toResponse)
                 .toList();
     }
 
-    public ActionEffectivenessResponse getEfetividade() {
-        List<Action> acoes = actionRepository.findAll();
-        List<ActionCatalog> catalogo = actionCatalogRepository.findAllByOrderByAcaoAsc();
+    public ActionEffectivenessResponse getEffectiveness() {
+        List<Action> actions = actionRepository.findAll();
+        List<ActionCatalog> catalog = actionCatalogRepository.findAllByOrderByActionAsc();
 
-        Map<String, TipoStats> statsPorTipo = new LinkedHashMap<>();
-        for (ActionCatalog item : catalogo) {
-            statsPorTipo.put(item.getAcao(), new TipoStats(item.getAcao()));
+        Map<String, TypeStats> statsByType = new LinkedHashMap<>();
+        for (ActionCatalog item : catalog) {
+            statsByType.put(item.getAction(), new TypeStats(item.getAction()));
         }
 
-        long totalConcluidas = 0;
-        long totalRetidos = 0;
-        Set<String> clientesRetidos = new LinkedHashSet<>();
+        long totalConcluded = 0;
+        long totalRetained = 0;
+        Set<String> retainedCustomerIds = new LinkedHashSet<>();
 
-        for (Action acao : acoes) {
-            TipoStats stats = statsPorTipo.computeIfAbsent(acao.getTipo(), TipoStats::new);
-            stats.totalAcoes++;
+        for (Action action : actions) {
+            TypeStats stats = statsByType.computeIfAbsent(action.getType(), TypeStats::new);
+            stats.totalActions++;
 
-            String resultadoNorm = normalizarTexto(acao.getResultado());
-            if (RESULTADOS_RETIDOS.contains(resultadoNorm)) {
-                totalConcluidas++;
-                totalRetidos++;
-                stats.totalConcluidas++;
-                stats.totalRetidos++;
-                clientesRetidos.add(acao.getCustomerId());
-            } else if (RESULTADOS_NAO_RETIDOS.contains(resultadoNorm)) {
-                totalConcluidas++;
-                stats.totalConcluidas++;
+            if (ActionOutcomeClassifier.isRetained(action.getOutcome())) {
+                totalConcluded++;
+                totalRetained++;
+                stats.totalConcluded++;
+                stats.totalRetained++;
+                retainedCustomerIds.add(action.getCustomerId());
+            } else if (ActionOutcomeClassifier.isNotRetained(action.getOutcome())) {
+                totalConcluded++;
+                stats.totalConcluded++;
             }
         }
 
-        BigDecimal receitaPreservada = calcularReceitaPreservada(clientesRetidos);
-        BigDecimal taxaRetencao = calcularTaxa(totalRetidos, totalConcluidas);
-        BigDecimal taxaRetencaoPercentual = calcularPercentual(totalRetidos, totalConcluidas);
+        BigDecimal preservedRevenue = calculatePreservedRevenue(retainedCustomerIds);
+        BigDecimal retentionRate = calculateRate(totalRetained, totalConcluded);
+        BigDecimal retentionRatePercent = calculatePercent(totalRetained, totalConcluded);
 
-        List<ActionEffectivenessByTypeResponse> porTipoAcao = statsPorTipo.values().stream()
+        List<ActionEffectivenessByTypeResponse> byActionType = statsByType.values().stream()
                 .map(s -> new ActionEffectivenessByTypeResponse(
-                        s.tipo,
-                        s.totalAcoes,
-                        s.totalConcluidas,
-                        s.totalRetidos,
-                        calcularTaxa(s.totalRetidos, s.totalConcluidas),
-                        calcularPercentual(s.totalRetidos, s.totalConcluidas)
+                        s.type,
+                        s.totalActions,
+                        s.totalConcluded,
+                        s.totalRetained,
+                        calculateRate(s.totalRetained, s.totalConcluded),
+                        calculatePercent(s.totalRetained, s.totalConcluded)
                 ))
                 .sorted(Comparator
-                        .comparing((ActionEffectivenessByTypeResponse r) -> r.taxaSucesso() == null)
-                        .thenComparing(ActionEffectivenessByTypeResponse::taxaSucesso, Comparator.nullsLast(Comparator.reverseOrder()))
-                        .thenComparing(Comparator.comparingLong(ActionEffectivenessByTypeResponse::totalConcluidas).reversed())
-                        .thenComparing(ActionEffectivenessByTypeResponse::tipo))
+                        .comparing((ActionEffectivenessByTypeResponse r) -> r.successRate() == null)
+                        .thenComparing(ActionEffectivenessByTypeResponse::successRate, Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(Comparator.comparingLong(ActionEffectivenessByTypeResponse::totalConcluded).reversed())
+                        .thenComparing(ActionEffectivenessByTypeResponse::type))
                 .toList();
 
         return new ActionEffectivenessResponse(
-                acoes.size(),
-                totalConcluidas,
-                totalRetidos,
-                taxaRetencao,
-                taxaRetencaoPercentual,
-                receitaPreservada,
-                porTipoAcao
+                actions.size(),
+                totalConcluded,
+                totalRetained,
+                retentionRate,
+                retentionRatePercent,
+                preservedRevenue,
+                byActionType
         );
     }
 
-    private BigDecimal calcularReceitaPreservada(Set<String> clientesRetidos) {
-        if (clientesRetidos.isEmpty()) {
+    private BigDecimal calculatePreservedRevenue(Set<String> retainedCustomerIds) {
+        if (retainedCustomerIds.isEmpty()) {
             return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
         }
         BigDecimal total = BigDecimal.ZERO;
-        for (Client client : clientRepository.findAllById(clientesRetidos)) {
+        for (Client client : clientRepository.findAllById(retainedCustomerIds)) {
             if (client.getMonthlyCharges() != null) {
                 total = total.add(client.getMonthlyCharges());
             }
@@ -204,48 +196,39 @@ public class ActionService {
         return total.setScale(2, RoundingMode.HALF_UP);
     }
 
-    private BigDecimal calcularTaxa(long retidos, long concluidas) {
-        if (concluidas == 0) {
+    private BigDecimal calculateRate(long retained, long concluded) {
+        if (concluded == 0) {
             return null;
         }
-        return BigDecimal.valueOf(retidos)
-                .divide(BigDecimal.valueOf(concluidas), 4, RoundingMode.HALF_UP);
+        return BigDecimal.valueOf(retained)
+                .divide(BigDecimal.valueOf(concluded), 4, RoundingMode.HALF_UP);
     }
 
-    private BigDecimal calcularPercentual(long retidos, long concluidas) {
-        if (concluidas == 0) {
+    private BigDecimal calculatePercent(long retained, long concluded) {
+        if (concluded == 0) {
             return null;
         }
-        return BigDecimal.valueOf(retidos)
-                .multiply(CEM)
-                .divide(BigDecimal.valueOf(concluidas), 2, RoundingMode.HALF_UP);
+        return BigDecimal.valueOf(retained)
+                .multiply(HUNDRED)
+                .divide(BigDecimal.valueOf(concluded), 2, RoundingMode.HALF_UP);
     }
 
-    private String normalizarTexto(String valor) {
-        if (valor == null) {
-            return "";
-        }
-        String semAcento = Normalizer.normalize(valor.trim(), Normalizer.Form.NFD)
-                .replaceAll("\\p{M}+", "");
-        return semAcento.toLowerCase(Locale.ROOT);
-    }
+    private static final class TypeStats {
+        final String type;
+        long totalActions;
+        long totalConcluded;
+        long totalRetained;
 
-    private static final class TipoStats {
-        final String tipo;
-        long totalAcoes;
-        long totalConcluidas;
-        long totalRetidos;
-
-        TipoStats(String tipo) {
-            this.tipo = tipo;
+        TypeStats(String type) {
+            this.type = type;
         }
     }
 
     private Specification<Action> buildFilterSpec(
             String customerId,
-            String tipo,
-            String responsavel,
-            String resultado
+            String type,
+            String owner,
+            String outcome
     ) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -253,15 +236,15 @@ public class ActionService {
             if (customerId != null && !customerId.isBlank()) {
                 predicates.add(cb.equal(root.get("customerId"), customerId.trim()));
             }
-            if (tipo != null && !tipo.isBlank()) {
-                predicates.add(cb.equal(cb.lower(root.get("tipo")), tipo.trim().toLowerCase(Locale.ROOT)));
+            if (type != null && !type.isBlank()) {
+                predicates.add(cb.equal(cb.lower(root.get("type")), type.trim().toLowerCase(Locale.ROOT)));
             }
-            if (responsavel != null && !responsavel.isBlank()) {
-                String pattern = "%" + responsavel.trim().toLowerCase(Locale.ROOT) + "%";
-                predicates.add(cb.like(cb.lower(root.get("responsavel")), pattern));
+            if (owner != null && !owner.isBlank()) {
+                String pattern = "%" + owner.trim().toLowerCase(Locale.ROOT) + "%";
+                predicates.add(cb.like(cb.lower(root.get("owner")), pattern));
             }
-            if (resultado != null && !resultado.isBlank()) {
-                predicates.add(cb.equal(cb.lower(root.get("resultado")), resultado.trim().toLowerCase(Locale.ROOT)));
+            if (outcome != null && !outcome.isBlank()) {
+                predicates.add(cb.equal(cb.lower(root.get("outcome")), outcome.trim().toLowerCase(Locale.ROOT)));
             }
 
             return cb.and(predicates.toArray(Predicate[]::new));

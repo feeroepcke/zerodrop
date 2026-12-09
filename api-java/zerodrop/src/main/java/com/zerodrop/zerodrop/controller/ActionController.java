@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/acoes")
+@RequestMapping("/api/actions")
 public class ActionController {
 
     private final ActionService actionService;
@@ -38,16 +38,16 @@ public class ActionController {
     @GetMapping
     public List<ActionResponse> findAll(
             @RequestParam(required = false) String customerId,
-            @RequestParam(required = false) String tipo,
-            @RequestParam(required = false) String responsavel,
-            @RequestParam(required = false) String resultado
+            @RequestParam(required = false) String type,
+            @RequestParam(required = false) String owner,
+            @RequestParam(required = false) String outcome
     ) {
-        return actionService.findAll(customerId, tipo, responsavel, resultado);
+        return actionService.findAll(customerId, type, owner, outcome);
     }
 
-    @GetMapping("/efetividade")
-    public ActionEffectivenessResponse getEfetividade() {
-        return actionService.getEfetividade();
+    @GetMapping("/effectiveness")
+    public ActionEffectivenessResponse getEffectiveness() {
+        return actionService.getEffectiveness();
     }
 
     @GetMapping("/{id}")
@@ -55,7 +55,7 @@ public class ActionController {
         return actionService.findById(id);
     }
 
-    @GetMapping("/cliente/{customerId}")
+    @GetMapping("/client/{customerId}")
     public List<ActionResponse> findByCustomerId(@PathVariable String customerId) {
         return actionService.findByCustomerId(customerId);
     }

@@ -2,7 +2,7 @@ package com.zerodrop.zerodrop.service;
 
 import com.zerodrop.zerodrop.dto.response.ScoreQueueSummaryResponse;
 import com.zerodrop.zerodrop.dto.response.ScoreResponse;
-import com.zerodrop.zerodrop.dto.response.ScoreResumeResponse;
+import com.zerodrop.zerodrop.dto.response.ScoreSummaryResponse;
 import com.zerodrop.zerodrop.exception.NotFoundException;
 import com.zerodrop.zerodrop.mapper.ScoreMapper;
 import com.zerodrop.zerodrop.model.Score;
@@ -27,11 +27,11 @@ import java.util.Optional;
 @Transactional(readOnly = true)
 public class ScoreService {
 
-    public static final String FILA_AGIR_AGORA = "Agir agora";
-    public static final String FILA_ACAO_BARATA = "Ação barata";
-    public static final String FILA_DEIXAR_QUIETO = "Deixar quieto";
+    public static final String QUEUE_ACT_NOW = "Agir agora";
+    public static final String QUEUE_LOW_COST = "Ação barata";
+    public static final String QUEUE_LEAVE_ALONE = "Deixar quieto";
 
-    private static final Sort ORDEM_FILA = Sort.by(Sort.Direction.ASC, "posicao");
+    private static final Sort QUEUE_ORDER = Sort.by(Sort.Direction.ASC, "position");
     private static final int MAX_PAGE_SIZE = 200;
 
     private final ScoreRepository scoreRepository;
@@ -49,23 +49,23 @@ public class ScoreService {
     }
 
     public List<ScoreResponse> findAll(
-            String fila,
-            String acaoSugerida,
-            String busca,
+            String queue,
+            String suggestedAction,
+            String search,
             BigDecimal scoreMin,
             BigDecimal scoreMax
     ) {
-        Specification<Score> spec = buildFilterSpec(fila, acaoSugerida, busca, scoreMin, scoreMax);
-        return scoreRepository.findAll(spec, ORDEM_FILA)
+        Specification<Score> spec = buildFilterSpec(queue, suggestedAction, search, scoreMin, scoreMax);
+        return scoreRepository.findAll(spec, QUEUE_ORDER)
                 .stream()
                 .map(scoreMapper::toResponse)
                 .toList();
     }
 
-    public Page<ScoreResumeResponse> findFila(
-            String fila,
-            String acaoSugerida,
-            String busca,
+    public Page<ScoreSummaryResponse> findQueue(
+            String queue,
+            String suggestedAction,
+            String search,
             BigDecimal scoreMin,
             BigDecimal scoreMax,
             int page,
@@ -73,68 +73,71 @@ public class ScoreService {
     ) {
         int safePage = Math.max(page, 0);
         int safeSize = Math.clamp(size, 1, MAX_PAGE_SIZE);
-        PageRequest pageable = PageRequest.of(safePage, safeSize, ORDEM_FILA);
+        PageRequest pageable = PageRequest.of(safePage, safeSize, QUEUE_ORDER);
 
-        Specification<Score> spec = buildFilterSpec(fila, acaoSugerida, busca, scoreMin, scoreMax);
+        Specification<Score> spec = buildFilterSpec(queue, suggestedAction, search, scoreMin, scoreMax);
         return scoreRepository.findAll(spec, pageable)
-                .map(scoreMapper::toResumo);
+                .map(scoreMapper::toSummary);
     }
 
-    public ScoreResponse findNextInFocus(String fila, Integer aposPosicao) {
-        boolean hasFila = fila != null && !fila.isBlank();
+    public ScoreResponse findNextInFocus(String queue, Integer afterPosition) {
+        boolean hasQueue = queue != null && !queue.isBlank();
         Optional<Score> next;
 
-        if (hasFila && aposPosicao != null) {
-            next = scoreRepository.findFirstByFilaIgnoreCaseAndPosicaoGreaterThanOrderByPosicaoAsc(fila.trim(), aposPosicao);
-        } else if (hasFila) {
-            next = scoreRepository.findFirstByFilaIgnoreCaseOrderByPosicaoAsc(fila.trim());
-        } else if (aposPosicao != null) {
-            next = scoreRepository.findFirstByPosicaoGreaterThanOrderByPosicaoAsc(aposPosicao);
+        if (hasQueue && afterPosition != null) {
+            next = scoreRepository.findFirstByQueueIgnoreCaseAndPositionGreaterThanOrderByPositionAsc(queue.trim(), afterPosition);
+        } else if (hasQueue) {
+            next = scoreRepository.findFirstByQueueIgnoreCaseOrderByPositionAsc(queue.trim());
+        } else if (afterPosition != null) {
+            next = scoreRepository.findFirstByPositionGreaterThanOrderByPositionAsc(afterPosition);
         } else {
-            next = scoreRepository.findFirstByOrderByPosicaoAsc();
+            next = scoreRepository.findFirstByOrderByPositionAsc();
         }
 
         return next.map(scoreMapper::toResponse)
-                .orElseThrow(() -> new NotFoundException("Próximo cliente na fila", aposPosicao != null ? "posição > " + aposPosicao : "início"));
+                .orElseThrow(() -> new NotFoundException(
+                        "Next client in queue",
+                        afterPosition != null ? "position > " + afterPosition : "start"
+                ));
     }
 
-    public ScoreQueueSummaryResponse getResumoFila() {
+    public ScoreQueueSummaryResponse getQueueSummary() {
         long total = scoreRepository.count();
-        long agirAgora = scoreRepository.countByFilaIgnoreCase(FILA_AGIR_AGORA);
-        long acaoBarata = scoreRepository.countByFilaIgnoreCase(FILA_ACAO_BARATA);
-        long deixarQuieto = scoreRepository.countByFilaIgnoreCase(FILA_DEIXAR_QUIETO);
+        long actNow = scoreRepository.countByQueueIgnoreCase(QUEUE_ACT_NOW);
+        long lowCost = scoreRepository.countByQueueIgnoreCase(QUEUE_LOW_COST);
+        long leaveAlone = scoreRepository.countByQueueIgnoreCase(QUEUE_LEAVE_ALONE);
 
-        Map<String, Long> porAcaoSugerida = new LinkedHashMap<>();
-        for (Object[] row : scoreRepository.countGroupByAcaoSugerida()) {
-            String acao = (String) row[0];
-            Long quantidade = (Long) row[1];
-            porAcaoSugerida.put(acao, quantidade);
+        Map<String, Long> bySuggestedAction = new LinkedHashMap<>();
+        for (Object[] row : scoreRepository.countGroupBySuggestedAction()) {
+            String action = (String) row[0];
+            Long count = (Long) row[1];
+            bySuggestedAction.put(action, count);
         }
 
-        return new ScoreQueueSummaryResponse(total, agirAgora, acaoBarata, deixarQuieto, porAcaoSugerida);
+        return new ScoreQueueSummaryResponse(total, actNow, lowCost, leaveAlone, bySuggestedAction);
     }
 
     private Specification<Score> buildFilterSpec(
-            String fila,
-            String acaoSugerida,
-            String busca,
+            String queue,
+            String suggestedAction,
+            String search,
             BigDecimal scoreMin,
             BigDecimal scoreMax
     ) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
 
-            if (fila != null && !fila.isBlank()) {
-                predicates.add(cb.equal(cb.lower(root.get("fila")), fila.trim().toLowerCase(Locale.ROOT)));
+            if (queue != null && !queue.isBlank()) {
+                predicates.add(cb.equal(cb.lower(root.get("queue")), queue.trim().toLowerCase(Locale.ROOT)));
             }
-            if (acaoSugerida != null && !acaoSugerida.isBlank()) {
-                predicates.add(cb.equal(cb.lower(root.get("acaoSugerida")), acaoSugerida.trim().toLowerCase(Locale.ROOT)));
+            if (suggestedAction != null && !suggestedAction.isBlank()) {
+                predicates.add(cb.equal(cb.lower(root.get("suggestedAction")), suggestedAction.trim().toLowerCase(Locale.ROOT)));
             }
-            if (busca != null && !busca.isBlank()) {
-                String pattern = "%" + busca.trim().toLowerCase(Locale.ROOT) + "%";
+            if (search != null && !search.isBlank()) {
+                String pattern = "%" + search.trim().toLowerCase(Locale.ROOT) + "%";
                 predicates.add(cb.or(
                         cb.like(cb.lower(root.get("customerId")), pattern),
-                        cb.like(cb.lower(root.get("fatorDominante")), pattern)
+                        cb.like(cb.lower(root.get("dominantFactor")), pattern)
                 ));
             }
             if (scoreMin != null) {

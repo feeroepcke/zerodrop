@@ -10,22 +10,22 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/clientes")
+@RequestMapping("/api/clients")
 public class ClientController {
 
-    private final ClientService clienteService;
+    private final ClientService clientService;
 
-    public ClientController(ClientService clienteService) {
-        this.clienteService = clienteService;
+    public ClientController(ClientService clientService) {
+        this.clientService = clientService;
     }
 
     @GetMapping("/{customerId}")
     public ClientResponse findById(@PathVariable String customerId) {
-        return clienteService.findById(customerId);
+        return clientService.findById(customerId);
     }
 
     @GetMapping
     public List<ClientResponse> findAll() {
-        return clienteService.findAll();
+        return clientService.findAll();
     }
 }

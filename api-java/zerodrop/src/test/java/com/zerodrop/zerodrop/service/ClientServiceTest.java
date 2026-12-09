@@ -34,7 +34,7 @@ class ClientServiceTest {
     }
 
     @Test
-    void findByIdDeveRetornarClienteQuandoExistir() {
+    void findByIdShouldReturnClientWhenFound() {
         Client client = createClient("7590-VHVEG", "Month-to-month", "Fiber optic", 1, 0);
         when(clientRepository.findById("7590-VHVEG")).thenReturn(Optional.of(client));
 
@@ -43,21 +43,21 @@ class ClientServiceTest {
         assertThat(response.customerId()).isEqualTo("7590-VHVEG");
         assertThat(response.contract()).isEqualTo("Month-to-month");
         assertThat(response.internetService()).isEqualTo("Fiber optic");
-        assertThat(response.idoso()).isTrue();
-        assertThat(response.cancelou()).isFalse();
+        assertThat(response.seniorCitizen()).isTrue();
+        assertThat(response.churned()).isFalse();
     }
 
     @Test
-    void findByIdDeveLancarNotFoundQuandoNaoExistir() {
-        when(clientRepository.findById("INEXISTENTE")).thenReturn(Optional.empty());
+    void findByIdShouldThrowNotFoundWhenMissing() {
+        when(clientRepository.findById("MISSING")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> clientService.findById("INEXISTENTE"))
+        assertThatThrownBy(() -> clientService.findById("MISSING"))
                 .isInstanceOf(NotFoundException.class)
-                .hasMessageContaining("INEXISTENTE");
+                .hasMessageContaining("MISSING");
     }
 
     @Test
-    void findAllDeveRetornarListaDeClientesMapeados() {
+    void findAllShouldReturnMappedClientList() {
         Client c1 = createClient("ZD-1042", "Month-to-month", "Fiber optic", 0, 0);
         Client c2 = createClient("ZD-1043", "Two year", "DSL", 1, 1);
         when(clientRepository.findAll()).thenReturn(List.of(c1, c2));
@@ -70,7 +70,7 @@ class ClientServiceTest {
     }
 
     @Test
-    void findAllDeveRetornarListaVaziaQuandoNaoHouverClientes() {
+    void findAllShouldReturnEmptyListWhenNoClientsExist() {
         when(clientRepository.findAll()).thenReturn(List.of());
 
         List<ClientResponse> result = clientService.findAll();
@@ -83,14 +83,14 @@ class ClientServiceTest {
             String contract,
             String internetService,
             Integer seniorCitizen,
-            Integer cancelou
+            Integer churned
     ) {
         Client c = new Client();
         ReflectionTestUtils.setField(c, "customerId", customerId);
         ReflectionTestUtils.setField(c, "contract", contract);
         ReflectionTestUtils.setField(c, "internetService", internetService);
         ReflectionTestUtils.setField(c, "seniorCitizen", seniorCitizen);
-        ReflectionTestUtils.setField(c, "cancelou", cancelou);
+        ReflectionTestUtils.setField(c, "churned", churned);
         ReflectionTestUtils.setField(c, "tenure", 6);
         ReflectionTestUtils.setField(c, "monthlyCharges", new BigDecimal("99.90"));
         ReflectionTestUtils.setField(c, "totalCharges", new BigDecimal("599.40"));

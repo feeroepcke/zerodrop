@@ -1,7 +1,7 @@
 package com.zerodrop.zerodrop.mapper;
 
 import com.zerodrop.zerodrop.dto.response.ScoreResponse;
-import com.zerodrop.zerodrop.dto.response.ScoreResumeResponse;
+import com.zerodrop.zerodrop.dto.response.ScoreSummaryResponse;
 import com.zerodrop.zerodrop.model.Score;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,7 +23,7 @@ class ScoreMapperTest {
     }
 
     @Test
-    void toResponseDeveConverterCamposEFatoresJson() throws Exception {
+    void toResponseShouldMapFieldsAndParseDatabaseFactorsJson() throws Exception {
         Score score = createScore(
                 "ZD-1042",
                 new BigDecimal("0.94"),
@@ -44,65 +44,65 @@ class ScoreMapperTest {
 
         assertThat(response.customerId()).isEqualTo("ZD-1042");
         assertThat(response.score()).isEqualByComparingTo("0.94");
-        assertThat(response.posicao()).isEqualTo(1);
-        assertThat(response.fatorDominante()).isEqualTo("Contrato mensal (sem fidelidade)");
-        assertThat(response.acaoSugerida()).isEqualTo("Migração para contrato anual com desconto");
-        assertThat(response.fila()).isEqualTo("Agir agora");
-        assertThat(response.fatores()).hasSize(3);
-        assertThat(response.fatores().get(0).fator()).isEqualTo("Contrato mensal (sem fidelidade)");
-        assertThat(response.fatores().get(0).peso()).isEqualByComparingTo("0.52");
-        assertThat(response.margemAnual()).isEqualByComparingTo("1200.50");
-        assertThat(response.receitaRisco()).isEqualByComparingTo("1128.47");
-        assertThat(response.lucroEsperado()).isEqualByComparingTo("450.00");
-        assertThat(response.posicaoReceita()).isEqualTo(5);
+        assertThat(response.position()).isEqualTo(1);
+        assertThat(response.dominantFactor()).isEqualTo("Contrato mensal (sem fidelidade)");
+        assertThat(response.suggestedAction()).isEqualTo("Migração para contrato anual com desconto");
+        assertThat(response.queue()).isEqualTo("Agir agora");
+        assertThat(response.factors()).hasSize(3);
+        assertThat(response.factors().get(0).factor()).isEqualTo("Contrato mensal (sem fidelidade)");
+        assertThat(response.factors().get(0).weight()).isEqualByComparingTo("0.52");
+        assertThat(response.annualMargin()).isEqualByComparingTo("1200.50");
+        assertThat(response.revenueAtRisk()).isEqualByComparingTo("1128.47");
+        assertThat(response.expectedProfit()).isEqualByComparingTo("450.00");
+        assertThat(response.revenuePosition()).isEqualTo(5);
     }
 
     @Test
-    void toResponseDeveRetornarListaVaziaQuandoFatoresForNuloOuInvalido() throws Exception {
-        Score semFatores = createScore("ZD-1043", new BigDecimal("0.50"), 2, "Motivo", null, "Ajuste de plano", "Ação barata");
-        Score jsonInvalido = createScore("ZD-1044", new BigDecimal("0.20"), 3, "Motivo", "{json-invalido", "Nenhuma (monitorar)", "Deixar quieto");
+    void toResponseShouldReturnEmptyListWhenFactorsAreNullOrInvalid() throws Exception {
+        Score withoutFactors = createScore("ZD-1043", new BigDecimal("0.50"), 2, "Reason", null, "Ajuste de plano", "Ação barata");
+        Score invalidJson = createScore("ZD-1044", new BigDecimal("0.20"), 3, "Reason", "{invalid-json", "Nenhuma (monitorar)", "Deixar quieto");
 
-        assertThat(scoreMapper.toResponse(semFatores).fatores()).isEmpty();
-        assertThat(scoreMapper.toResponse(jsonInvalido).fatores()).isEmpty();
+        assertThat(scoreMapper.toResponse(withoutFactors).factors()).isEmpty();
+        assertThat(scoreMapper.toResponse(invalidJson).factors()).isEmpty();
     }
 
     @Test
-    void toResumoDeveMapearCamposPrincipaisDaFila() throws Exception {
+    void toSummaryShouldMapMainQueueFields() throws Exception {
         Score score = createScore("ZD-1042", new BigDecimal("0.94"), 1, "Contrato mensal (sem fidelidade)", "[]", "Ajuste de plano", "Agir agora");
 
-        ScoreResumeResponse resumo = scoreMapper.toResumo(score);
+        ScoreSummaryResponse summary = scoreMapper.toSummary(score);
 
-        assertThat(resumo.customerId()).isEqualTo("ZD-1042");
-        assertThat(resumo.score()).isEqualByComparingTo("0.94");
-        assertThat(resumo.posicao()).isEqualTo(1);
-        assertThat(resumo.fatorDominante()).isEqualTo("Contrato mensal (sem fidelidade)");
-        assertThat(resumo.acaoSugerida()).isEqualTo("Ajuste de plano");
-        assertThat(resumo.fila()).isEqualTo("Agir agora");
+        assertThat(summary.customerId()).isEqualTo("ZD-1042");
+        assertThat(summary.score()).isEqualByComparingTo("0.94");
+        assertThat(summary.position()).isEqualTo(1);
+        assertThat(summary.dominantFactor()).isEqualTo("Contrato mensal (sem fidelidade)");
+        assertThat(summary.suggestedAction()).isEqualTo("Ajuste de plano");
+        assertThat(summary.queue()).isEqualTo("Agir agora");
     }
 
     private Score createScore(
             String customerId,
             BigDecimal scoreValue,
-            Integer posicao,
-            String fatorDominante,
-            String fatores,
-            String acaoSugerida,
-            String fila
+            Integer position,
+            String dominantFactor,
+            String factors,
+            String suggestedAction,
+            String queue
     ) throws Exception {
         Constructor<Score> ctor = Score.class.getDeclaredConstructor();
         ctor.setAccessible(true);
         Score s = ctor.newInstance();
         ReflectionTestUtils.setField(s, "customerId", customerId);
         ReflectionTestUtils.setField(s, "score", scoreValue);
-        ReflectionTestUtils.setField(s, "posicao", posicao);
-        ReflectionTestUtils.setField(s, "fatorDominante", fatorDominante);
-        ReflectionTestUtils.setField(s, "fatores", fatores);
-        ReflectionTestUtils.setField(s, "acaoSugerida", acaoSugerida);
-        ReflectionTestUtils.setField(s, "fila", fila);
-        ReflectionTestUtils.setField(s, "margemAnual", new BigDecimal("1200.50"));
-        ReflectionTestUtils.setField(s, "receitaRisco", new BigDecimal("1128.47"));
-        ReflectionTestUtils.setField(s, "lucroEsperado", new BigDecimal("450.00"));
-        ReflectionTestUtils.setField(s, "posicaoReceita", 5);
+        ReflectionTestUtils.setField(s, "position", position);
+        ReflectionTestUtils.setField(s, "dominantFactor", dominantFactor);
+        ReflectionTestUtils.setField(s, "factors", factors);
+        ReflectionTestUtils.setField(s, "suggestedAction", suggestedAction);
+        ReflectionTestUtils.setField(s, "queue", queue);
+        ReflectionTestUtils.setField(s, "annualMargin", new BigDecimal("1200.50"));
+        ReflectionTestUtils.setField(s, "revenueAtRisk", new BigDecimal("1128.47"));
+        ReflectionTestUtils.setField(s, "expectedProfit", new BigDecimal("450.00"));
+        ReflectionTestUtils.setField(s, "revenuePosition", 5);
         return s;
     }
 }

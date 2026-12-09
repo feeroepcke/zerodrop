@@ -13,24 +13,24 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class ClientService {
 
-    private final ClientRepository clienteRepository;
-    private final ClientMapper clienteMapper;
+    private final ClientRepository clientRepository;
+    private final ClientMapper clientMapper;
 
-    public ClientService(ClientRepository clienteRepository, ClientMapper clienteMapper) {
-        this.clienteRepository = clienteRepository;
-        this.clienteMapper = clienteMapper;
+    public ClientService(ClientRepository clientRepository, ClientMapper clientMapper) {
+        this.clientRepository = clientRepository;
+        this.clientMapper = clientMapper;
     }
 
     public ClientResponse findById(String customerId) {
-        return clienteRepository.findById(customerId)
-                .map(clienteMapper::toResponse)
-                .orElseThrow(() -> new NotFoundException("Cliente", customerId));
+        return clientRepository.findById(customerId)
+                .map(clientMapper::toResponse)
+                .orElseThrow(() -> new NotFoundException("Client", customerId));
     }
 
     public List<ClientResponse> findAll() {
-        return clienteRepository.findAll()
+        return clientRepository.findAll()
                 .stream()
-                .map(clienteMapper::toResponse)
+                .map(clientMapper::toResponse)
                 .toList();
     }
 }

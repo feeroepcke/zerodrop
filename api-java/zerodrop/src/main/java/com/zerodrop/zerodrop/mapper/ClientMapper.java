@@ -1,7 +1,7 @@
 package com.zerodrop.zerodrop.mapper;
 
 import com.zerodrop.zerodrop.dto.response.ClientResponse;
-import com.zerodrop.zerodrop.dto.response.ClientResumeResponse;
+import com.zerodrop.zerodrop.dto.response.ClientSummaryResponse;
 import com.zerodrop.zerodrop.model.Client;
 import org.springframework.stereotype.Component;
 
@@ -30,13 +30,13 @@ public class ClientMapper {
                 c.getPaymentMethod(),
                 c.getMonthlyCharges(),
                 c.getTotalCharges(),
-                c.getConjunto(),
-                Integer.valueOf(1).equals(c.getCancelou())
+                c.getDatasetSplit(),
+                Integer.valueOf(1).equals(c.getChurned())
         );
     }
 
-    public ClientResumeResponse toResumo(Client c) {
-        return new ClientResumeResponse(
+    public ClientSummaryResponse toSummary(Client c) {
+        return new ClientSummaryResponse(
                 c.getCustomerId(),
                 c.getContract(),
                 c.getInternetService(),

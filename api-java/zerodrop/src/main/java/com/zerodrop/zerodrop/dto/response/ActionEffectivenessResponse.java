@@ -4,11 +4,11 @@ import java.math.BigDecimal;
 import java.util.List;
 
 public record ActionEffectivenessResponse(
-        long totalAcoes,
-        long totalConcluidas,
-        long totalRetidos,
-        BigDecimal taxaRetencao,
-        BigDecimal taxaRetencaoPercentual,
-        BigDecimal receitaPreservada,
-        List<ActionEffectivenessByTypeResponse> porTipoAcao
+        long totalActions,
+        long totalConcluded,
+        long totalRetained,
+        BigDecimal retentionRate,
+        BigDecimal retentionRatePercent,
+        BigDecimal preservedRevenue,
+        List<ActionEffectivenessByTypeResponse> byActionType
 ) {}

@@ -1,5 +1,6 @@
 package com.zerodrop.zerodrop.model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
@@ -10,6 +11,7 @@ import java.math.BigDecimal;
 @Table(name = "clientes")
 public class Client {
     @Id
+    @Column(name = "customer_id")
     private String customerId;
 
     private String gender;
@@ -31,8 +33,12 @@ public class Client {
     private String paymentMethod;
     private BigDecimal monthlyCharges;
     private BigDecimal totalCharges;
-    private String conjunto;
-    private Integer cancelou;
+
+    @Column(name = "conjunto")
+    private String datasetSplit;
+
+    @Column(name = "cancelou")
+    private Integer churned;
 
     public String getCustomerId() {
         return customerId;
@@ -114,11 +120,11 @@ public class Client {
         return totalCharges;
     }
 
-    public String getConjunto() {
-        return conjunto;
+    public String getDatasetSplit() {
+        return datasetSplit;
     }
 
-    public Integer getCancelou() {
-        return cancelou;
+    public Integer getChurned() {
+        return churned;
     }
 }

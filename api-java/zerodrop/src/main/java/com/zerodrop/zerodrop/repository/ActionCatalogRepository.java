@@ -8,7 +8,7 @@ import java.util.Optional;
 
 public interface ActionCatalogRepository extends JpaRepository<ActionCatalog, String> {
 
-    List<ActionCatalog> findAllByOrderByAcaoAsc();
+    List<ActionCatalog> findAllByOrderByActionAsc();
 
-    Optional<ActionCatalog> findByAcaoIgnoreCase(String acao);
+    Optional<ActionCatalog> findByActionIgnoreCase(String action);
 }

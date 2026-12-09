@@ -2,7 +2,7 @@ package com.zerodrop.zerodrop.exception;
 
 public class NotFoundException extends RuntimeException {
 
-    public NotFoundException(String recurso, Object id) {
-        super(recurso + " não encontrado: " + id);
+    public NotFoundException(String resource, Object id) {
+        super(resource + " not found: " + id);
     }
 }

@@ -10,15 +10,15 @@ import java.math.BigDecimal;
 public class ActionCatalogMapper {
 
     public ActionCatalogResponse toResponse(ActionCatalog c) {
-        BigDecimal contato = c.getCustoContato() != null ? c.getCustoContato() : BigDecimal.ZERO;
-        BigDecimal oferta = c.getCustoOferta() != null ? c.getCustoOferta() : BigDecimal.ZERO;
+        BigDecimal contact = c.getContactCost() != null ? c.getContactCost() : BigDecimal.ZERO;
+        BigDecimal offer = c.getOfferCost() != null ? c.getOfferCost() : BigDecimal.ZERO;
 
         return new ActionCatalogResponse(
-                c.getAcao(),
-                c.getCustoContato(),
-                c.getCustoOferta(),
-                contato.add(oferta),
-                c.getTaxaSalvamento()
+                c.getAction(),
+                c.getContactCost(),
+                c.getOfferCost(),
+                contact.add(offer),
+                c.getSaveRate()
         );
     }
 }

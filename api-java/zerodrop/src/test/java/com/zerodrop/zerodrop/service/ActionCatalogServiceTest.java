@@ -35,34 +35,34 @@ class ActionCatalogServiceTest {
     }
 
     @Test
-    void findAllDeveRetornarCatalogoComCustoTotalCalculado() throws Exception {
+    void findAllShouldReturnCatalogWithCalculatedTotalCost() throws Exception {
         ActionCatalog item = createCatalog("Ajuste de plano", "15.00", "35.50", "0.42");
-        when(actionCatalogRepository.findAllByOrderByAcaoAsc()).thenReturn(List.of(item));
+        when(actionCatalogRepository.findAllByOrderByActionAsc()).thenReturn(List.of(item));
 
         List<ActionCatalogResponse> result = actionCatalogService.findAll();
 
         assertThat(result).hasSize(1);
-        assertThat(result.get(0).acao()).isEqualTo("Ajuste de plano");
-        assertThat(result.get(0).custoTotal()).isEqualByComparingTo("50.50");
-        assertThat(result.get(0).taxaSalvamento()).isEqualByComparingTo("0.42");
+        assertThat(result.get(0).action()).isEqualTo("Ajuste de plano");
+        assertThat(result.get(0).totalCost()).isEqualByComparingTo("50.50");
+        assertThat(result.get(0).saveRate()).isEqualByComparingTo("0.42");
     }
 
     @Test
-    void findByAcaoDeveLancarNotFoundQuandoNaoExistir() {
-        when(actionCatalogRepository.findByAcaoIgnoreCase("Desconhecida")).thenReturn(Optional.empty());
+    void findByActionShouldThrowNotFoundWhenMissing() {
+        when(actionCatalogRepository.findByActionIgnoreCase("Unknown")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> actionCatalogService.findByAcao("Desconhecida"))
+        assertThatThrownBy(() -> actionCatalogService.findByAction("Unknown"))
                 .isInstanceOf(NotFoundException.class);
     }
 
-    private ActionCatalog createCatalog(String acao, String contato, String oferta, String taxa) throws Exception {
+    private ActionCatalog createCatalog(String action, String contactCost, String offerCost, String saveRate) throws Exception {
         Constructor<ActionCatalog> ctor = ActionCatalog.class.getDeclaredConstructor();
         ctor.setAccessible(true);
         ActionCatalog c = ctor.newInstance();
-        ReflectionTestUtils.setField(c, "acao", acao);
-        ReflectionTestUtils.setField(c, "custoContato", new BigDecimal(contato));
-        ReflectionTestUtils.setField(c, "custoOferta", new BigDecimal(oferta));
-        ReflectionTestUtils.setField(c, "taxaSalvamento", new BigDecimal(taxa));
+        ReflectionTestUtils.setField(c, "action", action);
+        ReflectionTestUtils.setField(c, "contactCost", new BigDecimal(contactCost));
+        ReflectionTestUtils.setField(c, "offerCost", new BigDecimal(offerCost));
+        ReflectionTestUtils.setField(c, "saveRate", new BigDecimal(saveRate));
         return c;
     }
 }

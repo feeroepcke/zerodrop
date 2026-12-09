@@ -6,28 +6,42 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
 
 public interface ScoreRepository extends JpaRepository<Score, String>, JpaSpecificationExecutor<Score> {
 
-    List<Score> findAllByOrderByPosicaoAsc();
+    List<Score> findAllByOrderByPositionAsc();
 
-    Page<Score> findAllByOrderByPosicaoAsc(Pageable pageable);
+    Page<Score> findAllByOrderByPositionAsc(Pageable pageable);
 
-    List<Score> findByFilaIgnoreCaseOrderByPosicaoAsc(String fila);
+    List<Score> findByQueueIgnoreCaseOrderByPositionAsc(String queue);
 
-    Optional<Score> findFirstByOrderByPosicaoAsc();
+    Optional<Score> findFirstByOrderByPositionAsc();
 
-    Optional<Score> findFirstByPosicaoGreaterThanOrderByPosicaoAsc(Integer posicao);
+    Optional<Score> findFirstByPositionGreaterThanOrderByPositionAsc(Integer position);
 
-    Optional<Score> findFirstByFilaIgnoreCaseOrderByPosicaoAsc(String fila);
+    Optional<Score> findFirstByQueueIgnoreCaseOrderByPositionAsc(String queue);
 
-    Optional<Score> findFirstByFilaIgnoreCaseAndPosicaoGreaterThanOrderByPosicaoAsc(String fila, Integer posicao);
+    Optional<Score> findFirstByQueueIgnoreCaseAndPositionGreaterThanOrderByPositionAsc(String queue, Integer position);
 
-    long countByFilaIgnoreCase(String fila);
+    long countByQueueIgnoreCase(String queue);
 
-    @Query("SELECT s.acaoSugerida, COUNT(s) FROM Score s WHERE s.acaoSugerida IS NOT NULL GROUP BY s.acaoSugerida")
-    List<Object[]> countGroupByAcaoSugerida();
+    @Query("SELECT s.suggestedAction, COUNT(s) FROM Score s WHERE s.suggestedAction IS NOT NULL GROUP BY s.suggestedAction")
+    List<Object[]> countGroupBySuggestedAction();
+
+    @Query("""
+            SELECT COUNT(s) FROM Score s
+            WHERE LOWER(s.queue) = LOWER(:queue)
+              AND NOT EXISTS (SELECT 1 FROM Action a WHERE a.customerId = s.customerId)
+            """)
+    long countByQueueWithoutActions(@Param("queue") String queue);
+
+    @Query("""
+            SELECT COUNT(s) FROM Score s
+            WHERE NOT EXISTS (SELECT 1 FROM Action a WHERE a.customerId = s.customerId)
+            """)
+    long countWithoutActions();
 }
