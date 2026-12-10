@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.db
+*.ipynb
+.ipynb_checkpoints/
+metricas_teste.json
+requirements.txt
