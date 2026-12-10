@@ -15,6 +15,17 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+      
+  data-job:
+    build: ./data-python
+    container_name: zerodrop_data_job
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${DB_USER:-zerodrop_user}:${DB_PASSWORD:-change_me_local}@db:5432/${DB_NAME:-zerodrop}
+      CSV_PATH: /app/data/Telco-Customer-Churn.csv
+    restart: "no"
 
 volumes:
   zerodrop_pgdata:
