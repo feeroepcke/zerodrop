@@ -2,15 +2,12 @@ services:
   db:
     image: postgres:16-alpine
     container_name: zerodrop_db
-
     environment:
       POSTGRES_DB: ${DB_NAME:-zerodrop}
       POSTGRES_USER: ${DB_USER:-zerodrop_user}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-change_me_local}
-
     volumes:
       - zerodrop_pgdata:/var/lib/postgresql/data
-
     healthcheck:
       test:
         - CMD-SHELL
@@ -18,50 +15,52 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
-
     restart: unless-stopped
 
   data-job:
     build:
       context: ./data-python
       dockerfile: Dockerfile
-
     container_name: zerodrop_data_job
-
     depends_on:
       db:
         condition: service_healthy
-
     environment:
       DATABASE_URL: postgresql+psycopg2://${DB_USER:-zerodrop_user}:${DB_PASSWORD:-change_me_local}@db:5432/${DB_NAME:-zerodrop}
       CSV_PATH: /app/data/Telco-Customer-Churn.csv
       PYTHONUNBUFFERED: "1"
-
     restart: "no"
 
   api:
     build:
       context: ./api-java/zerodrop
       dockerfile: Dockerfile
-
     container_name: zerodrop_api
-
     ports:
       - "127.0.0.1:${API_PORT:-8080}:8080"
-
     environment:
       DB_HOST: db
       DB_PORT: 5432
       DB_NAME: ${DB_NAME:-zerodrop}
       DB_USER: ${DB_USER:-zerodrop_user}
       DB_PASSWORD: ${DB_PASSWORD:-change_me_local}
-
     depends_on:
       db:
         condition: service_healthy
       data-job:
         condition: service_completed_successfully
+    restart: unless-stopped
 
+  frontend:
+    build:
+      context: ./app-flutter/zerodrop_flutter
+      dockerfile: Dockerfile
+    container_name: zerodrop_frontend
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:80"
+    depends_on:
+      api:
+        condition: service_started
     restart: unless-stopped
 
 volumes:
