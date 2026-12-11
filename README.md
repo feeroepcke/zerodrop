@@ -1,264 +1,246 @@
 # ZeroDrop
 
-### Predict. Prioritize. Retain.
+> Predict. Prioritize. Retain.
 
-Plataforma de inteligência preditiva para retenção de clientes, desenvolvida durante o Hackathon +Devs2Blu, com desafio proposto pela Unifique.
-
----
+Sistema inteligente de prevenção de churn e priorização de clientes para ações de retenção, desenvolvido durante o Hackathon +Devs2Blu, a partir do desafio proposto pela Unifique.
 
 ## Sobre o projeto
 
-O ZeroDrop é uma solução que utiliza Machine Learning e análise de dados para identificar clientes com maior probabilidade de cancelamento, priorizar atendimentos e recomendar estratégias de retenção considerando o impacto financeiro de cada decisão.
+O ZeroDrop tem como objetivo auxiliar empresas de telecomunicações na identificação de clientes com maior probabilidade de cancelamento, permitindo que equipes de atendimento atuem de forma preventiva, estratégica e orientada por dados.
 
-A plataforma busca transformar uma abordagem reativa de atendimento em uma estratégia preventiva, orientada por dados.
-
-## Problema
-
-Empresas de telecomunicações enfrentam desafios relacionados à perda de clientes, à identificação antecipada de riscos de cancelamento e à utilização eficiente dos recursos destinados à retenção.
-
-Nem todos os clientes apresentam o mesmo risco ou retorno financeiro potencial. Por isso, identificar quem deve receber atenção prioritária é fundamental para uma operação eficiente.
-
-## Solução
-
-O ZeroDrop integra inteligência preditiva, análise financeira e gestão operacional em uma única plataforma.
-
-A solução considera não apenas a probabilidade de cancelamento, mas também o valor financeiro do cliente e o retorno esperado das ações de retenção.
+A solução utiliza Machine Learning para calcular o risco de churn, identificar fatores relevantes e organizar uma fila priorizada de clientes, considerando também aspectos financeiros e possíveis ações de retenção.
 
 ## Funcionalidades
 
-- Previsão de probabilidade de churn.
+- Predição de probabilidade de churn.
 - Classificação e priorização de clientes.
-- Fila por risco de cancelamento.
-- Fila por receita em risco.
 - Identificação dos principais fatores de risco.
-- Recomendações de estratégias de retenção.
-- Estimativa de retorno financeiro das ações.
-- Catálogo de ações de retenção.
-- Registro e acompanhamento de atendimentos.
-- Consulta individual de clientes.
-- Indicadores de efetividade das ações.
+- Recomendação de ações de retenção.
+- Análise de informações financeiras dos clientes.
+- Visualização da fila priorizada.
+- Filtros por risco, contrato, serviço e situação.
+- Consulta de informações individuais dos clientes.
+- Registro de abordagens de retenção.
+- Histórico de ações realizadas.
+- Indicadores operacionais para acompanhamento da fila.
+
+## Base de dados
+
+O projeto utiliza o dataset IBM Telco Customer Churn, composto por 7.043 registros de clientes do setor de telecomunicações.
+
+A base contém informações relacionadas ao perfil dos clientes, serviços contratados, tempo de relacionamento, valores mensais e histórico de cancelamento.
+
+Os dados são utilizados para treinamento do modelo de Machine Learning e geração dos scores de risco.
+
+### Distribuição da fila priorizada
+
+| Classificação | Quantidade de clientes |
+|---------------|------------------------|
+| Agir agora | 1.772 |
+| Ação barata | 341 |
+| Deixar quieto | 4.930 |
+| **Total** | **7.043** |
+
+Os valores acima correspondem à execução inicial validada do sistema.
 
 ## Machine Learning
 
-O modelo preditivo foi desenvolvido em Python utilizando aprendizado supervisionado e o algoritmo de Regressão Logística.
+O modelo preditivo foi desenvolvido em Python utilizando Scikit-learn.
 
-A base utilizada é o dataset IBM Telco Customer Churn, que contém informações históricas sobre clientes de telecomunicações.
+### Modelo utilizado
+
+- Regressão Logística.
+- Divisão estratificada dos dados.
+- 80% dos dados para treinamento.
+- 20% dos dados para teste.
+- Pré-processamento de variáveis categóricas e numéricas.
+- Geração de probabilidades individuais de churn.
+- Identificação dos fatores que contribuem para o risco.
 
 ### Variáveis utilizadas
 
-| Variável | Descrição |
-|---|---|
-| Contract | Tipo de contrato |
-| MonthlyCharges | Valor da mensalidade |
-| tenure | Tempo de permanência do cliente |
-| TechSupport | Suporte técnico contratado |
+- Contract
+- MonthlyCharges
+- tenure
+- TechSupport
 
-### Pipeline de dados
+O processamento gera scores individuais e informações utilizadas na classificação e priorização dos clientes.
 
-1. Carregamento e análise do dataset.
-2. Limpeza e preparação dos dados.
-3. Separação entre treinamento e teste.
-4. Transformação e normalização das variáveis.
-5. Treinamento do modelo.
-6. Avaliação do desempenho.
-7. Geração dos scores individuais.
-8. Identificação dos fatores de risco.
-9. Cálculo dos indicadores financeiros.
-10. Armazenamento dos resultados no PostgreSQL.
+## Estratégia de retenção
 
-O processamento é executado automaticamente pelo serviço Python, sem dependência de APIs externas de inteligência artificial.
+O ZeroDrop organiza os clientes em três categorias:
 
-### Explicabilidade
+### Agir agora
 
-A solução utiliza as contribuições individuais das variáveis e os coeficientes da regressão logística para identificar os principais fatores associados ao risco previsto de cancelamento.
+Clientes que devem receber atenção prioritária da equipe de retenção, considerando risco e critérios financeiros.
 
-Isso permite apresentar informações interpretáveis para auxiliar os atendentes na tomada de decisão.
+### Ação barata
 
-## Inteligência financeira
+Clientes para os quais são recomendadas abordagens de menor custo, buscando equilibrar investimento e potencial retorno.
 
-O ZeroDrop incorpora uma camada de análise financeira para apoiar a priorização dos clientes e a seleção das estratégias de retenção.
+### Deixar quieto
 
-São considerados indicadores como:
+Clientes que não apresentam prioridade suficiente para justificar uma intervenção imediata.
 
-- Probabilidade de cancelamento.
-- Margem anual estimada do cliente.
-- Receita em risco.
-- Custo de contato.
-- Custo da oferta.
-- Taxa estimada de retenção.
-- Lucro esperado da ação.
+As recomendações consideram estimativas de risco, receita, custos de abordagem e possíveis benefícios financeiros.
 
-### Filas operacionais
-
-| Fila | Objetivo |
-|---|---|
-| Agir agora | Priorizar clientes de alto risco com retorno financeiro esperado positivo |
-| Ação barata | Aplicar estratégias de menor custo |
-| Deixar quieto | Monitorar clientes fora da faixa prioritária |
-
-As premissas financeiras utilizadas são parâmetros de simulação e não representam dados financeiros reais da Unifique.
-
-## Arquitetura
-
-A aplicação é organizada em componentes independentes, com responsabilidades separadas entre processamento de dados, persistência, API e interface.
-
-```mermaid
-flowchart TD
-    U[Usuario] --> F[Flutter Web]
-    F --> A[Java / Spring Boot]
-    A <--> DB[(PostgreSQL)]
-    CSV[Dataset IBM Telco] --> P[Python Data Job]
-    P --> ML[Modelo de Machine Learning]
-    ML --> P
-    P --> DB
-```
-
-### Componentes
-
-| Componente | Responsabilidade |
-|---|---|
-| Flutter | Interface e interação com o usuário |
-| Java API | Regras de negócio e disponibilização dos dados |
-| Python Data Job | Processamento, treinamento e geração de scores |
-| PostgreSQL | Persistência dos dados |
-| Flyway | Gerenciamento das migrações do banco |
-| Docker Compose | Orquestração dos serviços |
+Os parâmetros financeiros utilizados são hipóteses de simulação para o MVP e não representam dados financeiros reais da Unifique.
 
 ## Tecnologias utilizadas
 
-### Frontend
+| Camada | Tecnologia |
+|--------|------------|
+| Frontend | Flutter Web e Dart |
+| Backend | Java e Spring Boot |
+| Machine Learning | Python e Scikit-learn |
+| Processamento de dados | Pandas |
+| Banco de dados | PostgreSQL |
+| Servidor Web | Nginx |
+| Infraestrutura | Docker |
+| Orquestração | Docker Compose |
+| Versionamento | Git e GitHub |
+| Migrações de banco | Flyway |
+| Gerenciamento de dependências Java | Maven |
 
-- Flutter
-- Dart
+## Arquitetura
 
-### Backend
+O projeto utiliza uma arquitetura com serviços separados, executados em containers Docker.
 
-- Java 25
-- Spring Boot
-- Spring Data JPA
-- Maven
-- Hibernate
-- Flyway
+```mermaid
+flowchart TD
+    U[Usuário] --> F[Flutter Web + Nginx]
+    F -->|Requisições REST /api| A[Java Spring Boot]
+    A --> DB[(PostgreSQL)]
+    P[Python - Data Job] --> DB
+    CSV[IBM Telco Customer Churn] --> P
+```
 
-### Data Science e Machine Learning
+### Fluxo de funcionamento
 
-- Python 3.12
-- Pandas
-- NumPy
-- Scikit-learn
-- SQLAlchemy
-- Jupyter Notebook
+1. O PostgreSQL é inicializado.
+2. O serviço Python aguarda a disponibilidade do banco.
+3. O dataset é carregado e processado.
+4. O modelo de Machine Learning gera os scores de churn.
+5. Os dados processados são armazenados no PostgreSQL.
+6. O serviço Python encerra sua execução.
+7. A API Java é inicializada.
+8. O Flyway executa as migrações necessárias.
+9. O frontend Flutter é disponibilizado pelo Nginx.
+10. O usuário acessa o sistema pelo navegador.
 
-### Banco de dados
+## Infraestrutura Docker
 
-- PostgreSQL 16
+A infraestrutura é composta por quatro serviços.
 
-### DevOps e infraestrutura
+| Serviço | Container | Responsabilidade |
+|---------|-----------|------------------|
+| db | zerodrop_db | Banco de dados PostgreSQL |
+| data-job | zerodrop_data_job | Processamento de dados e Machine Learning |
+| api | zerodrop_api | Backend Java Spring Boot |
+| frontend | zerodrop_frontend | Flutter Web e Nginx |
 
-- Docker
-- Docker Compose
-- Multi-stage builds
-- Health checks
-- Variáveis de ambiente
-- Volumes persistentes
-- Redes internas Docker
-- Git
-- GitHub
+### Características da infraestrutura
 
-## Estrutura do repositório
+- Containers independentes.
+- Rede interna gerenciada pelo Docker Compose.
+- Healthcheck do PostgreSQL.
+- Controle de dependências entre serviços.
+- Processamento inicial automatizado.
+- Volume persistente para o banco de dados.
+- Builds em múltiplos estágios para Java e Flutter.
+- Proxy reverso com Nginx.
+- Configuração por variáveis de ambiente.
+- Execução local sem dependência de serviços em nuvem.
+
+### Comunicação entre os serviços
+
+```mermaid
+flowchart LR
+    B[Navegador] -->|localhost:3000| F[Flutter + Nginx]
+    F -->|api:8080| A[Java API]
+    A -->|db:5432| D[(PostgreSQL)]
+    P[Python Data Job] -->|db:5432| D
+```
+
+O Nginx disponibiliza os arquivos estáticos do Flutter Web e encaminha as requisições realizadas em `/api` para o backend Java através da rede interna do Docker.
+
+Essa configuração permite que o frontend e a API se comuniquem sem a necessidade de configurar endereços manualmente no código Flutter.
+
+## Estrutura do projeto
 
 ```text
 zerodrop/
+│
 ├── .github/
 │   └── workflows/
+│
 ├── api-java/
 │   └── zerodrop/
 │       ├── src/
-│       │   ├── main/
-│       │   └── test/
 │       ├── .mvn/
 │       ├── .dockerignore
 │       ├── Dockerfile
-│       ├── API_DOCS.md
+│       ├── pom.xml
 │       ├── mvnw
-│       └── pom.xml
+│       ├── mvnw.cmd
+│       └── API_DOCS.md
+│
 ├── app-flutter/
+│   └── zerodrop_flutter/
+│       ├── lib/
+│       ├── web/
+│       ├── test/
+│       ├── .dockerignore
+│       ├── Dockerfile
+│       ├── nginx.conf
+│       ├── pubspec.yaml
+│       ├── pubspec.lock
+│       └── API_INTEGRATION.md
+│
 ├── data-python/
 │   ├── data/
 │   │   └── Telco-Customer-Churn.csv
+│   ├── .dockerignore
 │   ├── Dockerfile
 │   ├── main.py
 │   ├── requirements.txt
 │   ├── requirements-docker.txt
 │   └── zerodrop_dados_modelo.ipynb
+│
 ├── .env.example
 ├── .gitignore
 ├── docker-compose.yml
 └── README.md
 ```
 
-## Infraestrutura e containerização
-
-O ZeroDrop utiliza Docker Compose para padronizar o ambiente de execução e reduzir a necessidade de configurações manuais.
-
-A infraestrutura foi projetada para permitir a execução local do projeto sem a instalação individual de Java, Maven, Python ou PostgreSQL.
-
-### Ordem de inicialização
-
-```mermaid
-flowchart TD
-    A[PostgreSQL] --> B{Banco saudavel?}
-    B -->|Sim| C[Python Data Job]
-    C --> D{Processamento concluido?}
-    D -->|Sim| E[Java API]
-    E -.-> F[Interface Flutter - Integracao planejada]
-```
-
-O serviço Python é executado como um job de processamento, sendo responsável por preparar os dados antes da inicialização da API.
-
-A API Java utiliza o Flyway para gerenciar suas migrações de banco de dados.
-
-Os serviços se comunicam através da rede interna do Docker Compose, e os dados do PostgreSQL são armazenados em um volume persistente.
-
-### Estratégias de infraestrutura
-
-- Multi-stage build para compilação e execução da API Java.
-- Health check para verificar a disponibilidade do PostgreSQL.
-- Controle da ordem de inicialização dos serviços.
-- Isolamento dos componentes em containers independentes.
-- Configuração por variáveis de ambiente.
-- Persistência de dados através de volumes Docker.
-- Comunicação entre serviços por rede interna.
-- Exposição local das portas necessárias.
-- Padronização do ambiente de desenvolvimento.
-
-## Como executar
+## Como executar o projeto
 
 ### Pré-requisitos
 
-- Git
-- Docker
-- Docker Compose
-- Conexão com a internet para o primeiro build
+- Git.
+- Docker.
+- Docker Compose V2.
+- Conexão com a internet para o primeiro build.
 
-No Windows, recomenda-se utilizar o Docker Desktop.
+Para usuários Windows, recomenda-se utilizar o Docker Desktop.
 
-### 1. Clonar o repositório
+Não é necessário instalar Java, Maven, Python, Flutter ou PostgreSQL individualmente na máquina.
+
+### 1. Clone o repositório
 
 ```bash
 git clone https://github.com/feeroepcke/zerodrop.git
+```
+
+### 2. Acesse a pasta do projeto
+
+```bash
 cd zerodrop
 ```
 
-### 2. Configurar as variáveis de ambiente
+### 3. Configure as variáveis de ambiente
 
-O arquivo `.env.example` contém as configurações de referência do ambiente local.
-
-No Linux ou Git Bash:
-
-```bash
-cp .env.example .env
-```
+Esta etapa é opcional, pois o Docker Compose possui valores padrão para execução local.
 
 No Windows CMD:
 
@@ -266,143 +248,356 @@ No Windows CMD:
 copy .env.example .env
 ```
 
-As configurações podem ser personalizadas através do arquivo `.env`.
+No Linux ou macOS:
 
-### 3. Construir e inicializar os serviços
+```bash
+cp .env.example .env
+```
+
+### 4. Inicialize o sistema
+
+Certifique-se de que o Docker está em execução.
 
 ```bash
 docker compose up --build -d
 ```
 
-A primeira execução pode levar alguns minutos devido ao download das imagens e das dependências necessárias.
+Na primeira execução, o Docker realizará o download das imagens e dependências necessárias, além da compilação do backend Java e do frontend Flutter.
 
-### 4. Verificar os containers
+O primeiro build pode demorar consideravelmente, dependendo da conexão com a internet e dos recursos disponíveis na máquina.
+
+As próximas execuções tendem a ser mais rápidas devido ao cache do Docker.
+
+### 5. Verifique os containers
 
 ```bash
 docker compose ps -a
 ```
 
-Status esperado:
+O resultado esperado é:
 
-| Container | Status |
-|---|---|
+| Container | Status esperado |
+|-----------|-----------------|
 | zerodrop_db | Up (healthy) |
 | zerodrop_data_job | Exited (0) |
 | zerodrop_api | Up |
+| zerodrop_frontend | Up |
 
-O serviço de processamento Python deve encerrar com código de saída 0 após concluir suas operações.
+O status `Exited (0)` do serviço Python é esperado e indica que o processamento dos dados foi concluído com sucesso.
 
-### 5. Acessar os serviços
+### 6. Acesse o sistema
 
 | Serviço | Endereço |
-|---|---|
+|---------|----------|
+| Frontend | http://localhost:3000 |
 | API Java | http://localhost:8080 |
-| Interface Web | http://localhost:3000 (integração planejada) |
+| Resumo da fila | http://localhost:8080/api/queue/summary |
 
-### 6. Consultar os logs
+O PostgreSQL é acessível internamente pelos containers através da porta 5432, sem exposição direta ao host.
+
+## Variáveis de ambiente
+
+As configurações padrão estão disponíveis no arquivo `.env.example`.
+
+```env
+DB_HOST=db
+DB_PORT=5432
+DB_NAME=zerodrop
+DB_USER=zerodrop_user
+DB_PASSWORD=change_me_local
+API_PORT=8080
+WEB_PORT=3000
+```
+
+Essas configurações são destinadas ao ambiente local de desenvolvimento e demonstração do MVP.
+
+Para ambientes de produção, recomenda-se utilizar credenciais seguras e mecanismos apropriados de gerenciamento de segredos.
+
+## API REST
+
+O backend Java disponibiliza endpoints para consulta de clientes, scores, filas e gerenciamento de ações de retenção.
+
+### Principais endpoints
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | /api/clients | Consulta de clientes |
+| GET | /api/queue | Consulta da fila priorizada |
+| GET | /api/queue/summary | Indicadores da fila |
+| GET | /api/queue/{customerId} | Informações detalhadas do cliente |
+| GET | /api/catalog | Catálogo de ações de retenção |
+| POST | /api/actions | Registro de uma abordagem |
+
+A documentação completa da API está disponível em:
+
+[Documentação da API Java](api-java/zerodrop/API_DOCS.md)
+
+A documentação de integração com o frontend está disponível em:
+
+[Integração Flutter e API](app-flutter/zerodrop_flutter/API_INTEGRATION.md)
+
+### Testando a API
+
+```bash
+curl http://localhost:8080/api/queue/summary
+```
+
+Também é possível consultar a API através do proxy reverso do Nginx:
+
+```bash
+curl http://localhost:3000/api/queue/summary
+```
+
+Exemplo de resposta obtida na validação inicial:
+
+```json
+{
+  "totalClients": 7043,
+  "actNow": 1772,
+  "lowCostAction": 341,
+  "leaveAlone": 4930,
+  "highRiskNotApproached": 1772,
+  "clientsWithoutApproach": 7043,
+  "pendingApproaches": 0,
+  "concludedApproaches": 0,
+  "actionsLoggedToday": 0
+}
+```
+
+## Banco de dados
+
+O PostgreSQL é responsável pelo armazenamento dos dados processados e das informações operacionais do sistema.
+
+### Principais tabelas
+
+| Tabela | Responsabilidade |
+|--------|------------------|
+| clientes | Informações dos clientes |
+| scores | Scores de churn e priorização |
+| acao_catalogo | Catálogo de ações recomendadas |
+| acoes | Registro das abordagens realizadas |
+
+O serviço Python é responsável pela geração inicial dos dados, enquanto o backend Java gerencia as operações da aplicação.
+
+As migrações do backend são controladas pelo Flyway.
+
+### Persistência
+
+O banco utiliza o volume Docker:
+
+```text
+zerodrop_pgdata
+```
+
+O volume permite preservar os arquivos do banco de dados mesmo após a remoção dos containers.
+
+Entretanto, o serviço de processamento Python pode recriar tabelas de dados quando executado novamente. A preservação integral das informações após novos processamentos deve ser validada antes de uma utilização em produção.
+
+## Comandos úteis
+
+### Iniciar o ambiente
+
+```bash
+docker compose up -d
+```
+
+### Reconstruir as imagens
+
+```bash
+docker compose up --build -d
+```
+
+### Reconstruir somente o frontend
+
+```bash
+docker compose build frontend
+```
+
+### Reconstruir somente o backend
+
+```bash
+docker compose build api
+```
+
+### Visualizar os containers
+
+```bash
+docker compose ps -a
+```
+
+### Visualizar todos os logs
 
 ```bash
 docker compose logs -f
 ```
 
-Logs da API Java:
+### Visualizar logs do backend
 
 ```bash
 docker compose logs -f api
 ```
 
-Logs do processamento Python:
+### Visualizar logs do frontend
+
+```bash
+docker compose logs -f frontend
+```
+
+### Visualizar logs do processamento Python
 
 ```bash
 docker compose logs data-job
 ```
 
-Logs do PostgreSQL:
+### Visualizar logs do PostgreSQL
 
 ```bash
-docker compose logs db
+docker compose logs -f db
 ```
 
-### 7. Encerrar a aplicação
+### Consultar a quantidade de clientes
+
+```bash
+docker compose exec db psql -U zerodrop_user -d zerodrop -c "SELECT COUNT(*) FROM clientes;"
+```
+
+### Parar o ambiente
+
+```bash
+docker compose stop
+```
+
+### Remover os containers
 
 ```bash
 docker compose down
 ```
 
-O volume do PostgreSQL é preservado ao encerrar os containers.
-
-### 8. Reinicializar completamente o ambiente
+### Remover containers e volumes
 
 ```bash
 docker compose down -v
-docker compose up --build -d
 ```
 
-**Atenção:** a opção `-v` remove o volume do banco de dados, apagando os dados e atendimentos registrados anteriormente.
+**Atenção:** o comando acima remove os volumes e apaga os dados persistidos no banco de dados.
 
-## Banco de dados
+Utilize somente quando desejar reinicializar completamente o ambiente.
 
-| Tabela | Responsabilidade |
-|---|---|
-| clientes | Informações dos clientes |
-| scores | Previsões, fatores de risco e indicadores financeiros |
-| acao_catalogo | Catálogo de estratégias de retenção |
-| acoes | Registro das ações realizadas |
+## Solução de problemas
 
-As tabelas `clientes`, `scores` e `acao_catalogo` são geradas pelo processamento Python.
+### O Docker não está respondendo
 
-A tabela `acoes` é criada através das migrações Flyway da API Java.
+Verifique se o Docker Desktop está aberto e se o Docker Engine está em execução.
 
-O processamento Python substitui suas três tabelas a cada execução. A compatibilidade desse comportamento com as migrações e os relacionamentos do banco deve ser validada.
+```bash
+docker info
+```
 
-## Documentação da API
+### A porta 3000 ou 8080 está ocupada
 
-A documentação dos endpoints está disponível em:
+Altere as portas externas no arquivo `.env`.
 
-[API_DOCS.md](api-java/zerodrop/API_DOCS.md)
+Exemplo:
 
-A API é responsável por disponibilizar informações sobre clientes, scores, filas de priorização, catálogo de estratégias e ações de retenção.
+```env
+API_PORT=8081
+WEB_PORT=3001
+```
 
-## Diferenciais
+Reinicie os containers:
 
-- Modelo próprio de Machine Learning.
-- Independência de APIs externas de inteligência artificial.
-- Priorização baseada em risco e impacto financeiro.
-- Explicabilidade das previsões.
-- Recomendações orientadas por dados.
-- Integração entre inteligência preditiva e operação.
-- Arquitetura modular.
-- Infraestrutura containerizada.
-- Ambiente de execução padronizado.
+```bash
+docker compose down
+docker compose up -d
+```
 
-## Evoluções futuras
+A comunicação interna entre o Nginx e a API continuará utilizando a porta 8080 do container Java.
 
+### O serviço Python aparece como Exited
+
+Se o código de saída for `0`, o comportamento é esperado.
+
+Caso apresente outro código, consulte:
+
+```bash
+docker compose logs data-job
+```
+
+### O frontend não consegue consultar a API
+
+Verifique se o backend está em execução:
+
+```bash
+docker compose ps -a
+```
+
+Consulte os logs:
+
+```bash
+docker compose logs api
+docker compose logs frontend
+```
+
+Teste a comunicação através do Nginx:
+
+```bash
+curl http://localhost:3000/api/queue/summary
+```
+
+### O primeiro build está demorando
+
+A compilação inicial do Flutter e do Java pode exigir o download de uma quantidade significativa de dependências.
+
+Após o primeiro build, o Docker poderá reutilizar as camadas armazenadas em cache.
+
+## Validação do MVP
+
+Durante o desenvolvimento, foram validados:
+
+- Build das imagens Docker.
+- Inicialização dos quatro serviços.
+- Healthcheck do PostgreSQL.
+- Processamento dos dados pelo Python.
+- Comunicação entre Java e PostgreSQL.
+- Compilação do Flutter Web.
+- Inicialização do Nginx.
+- Comunicação entre Nginx e API Java.
+- Consulta dos indicadores da fila.
+- Disponibilidade dos 7.043 clientes processados.
+
+## Melhorias futuras
+
+- Implementação de autenticação e autorização.
 - Integração com sistemas CRM.
-- Processamento automatizado de novos dados.
-- Monitoramento do desempenho do modelo.
-- Monitoramento da infraestrutura.
-- Pipeline de CI/CD.
-- Autenticação e controle de acesso.
-- Implantação em ambiente cloud.
-- Validação das estratégias com dados empresariais reais.
+- Monitoramento e observabilidade dos serviços.
+- Automação de testes e pipelines CI/CD.
+- Versionamento e monitoramento dos modelos de Machine Learning.
+- Processamento incremental dos dados.
+- Aprimoramento da persistência durante reprocessamentos.
+- Versionamento fixo das imagens e dependências.
+- Implantação em ambiente de produção.
+- Integração com bases de dados reais de telecomunicações.
+- Acompanhamento da efetividade das ações de retenção.
 
 ## Equipe
 
-Projeto desenvolvido colaborativamente, com divisão de responsabilidades entre:
+Projeto desenvolvido colaborativamente durante o Hackathon +Devs2Blu.
 
-- Data Science e Machine Learning.
-- Backend e regras de negócio.
-- Frontend e experiência do usuário.
-- DevOps, infraestrutura e integração.
+- Fernanda Maria Roepcke
+- Duda
+- Mari
+- Gabriel
 
-## Status do projeto
+O desenvolvimento foi dividido entre infraestrutura e DevOps, processamento de dados e Machine Learning, backend e frontend.
 
-MVP em desenvolvimento para demonstração e validação de conceito durante o Hackathon +Devs2Blu.
+## Contexto acadêmico
 
-A integração completa dos serviços, a containerização do frontend e os testes de execução em um ambiente limpo estão em andamento.
+Este projeto foi desenvolvido como um MVP para fins educacionais e de demonstração durante o Hackathon +Devs2Blu.
 
-As previsões e estimativas financeiras são baseadas em dados históricos e premissas de simulação, necessitando de validação adicional antes da utilização em produção.
+A solução utiliza uma base de dados pública e parâmetros financeiros simulados, não representando informações reais de clientes da Unifique.
 
----
+## ZeroDrop
 
-**ZeroDrop — Predict. Prioritize. Retain.**
+**Predict. Prioritize. Retain.**
+
+Transformando dados em decisões e decisões em retenção.
